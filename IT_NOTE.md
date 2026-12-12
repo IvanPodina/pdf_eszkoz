@@ -32,6 +32,9 @@ When installed, the app registers as a share target (Android) and as a PDF/image
 ## Text, highlight, forms, JPG (v2.4)
 Text boxes and filled-in form values are drawn onto the page as images rendered by the device's own fonts (so all accents print correctly); filled form fields are then removed from the file. Highlights are semi-transparent rectangles. JPG export renders pages on the device at 200 dpi.
 
+## Outlook Classic (v2.4.1)
+On PCs, Send can create a standard email draft file (.eml with the `X-Unsent: 1` header) containing the PDF. The user opens it and Outlook Classic shows a new, unsent message. Nothing is sent automatically; the file never leaves the PC until the user presses Send in Outlook. Requires .eml files to be associated with Outlook (the default when Outlook is installed).
+
 ## Embedded open-source libraries
 | Library | Version | Licence | Purpose |
 |---|---|---|---|

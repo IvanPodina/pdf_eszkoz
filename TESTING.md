@@ -1,4 +1,4 @@
-# PDF Eszköz – test checklist (v2.4.0)
+# PDF Eszköz – test checklist (v2.4.1)
 
 Tick each item on each device. Note the phone model and browser for anything that fails.
 
@@ -54,4 +54,5 @@ Tick each item on each device. Note the phone model and browser for anything tha
 | 49 | **Highlight** (✍ → Kiemelés): drag and resize with the corner; text underneath stays readable | ☐ | ☐ | ☐ |
 | 50 | **Form filling** (▤ Kitöltés on a fillable PDF): text, multi-line, checkbox, radio, dropdown; accents (ő, ű, č, ř) print correctly; result opens cleanly in Acrobat/Edge | ☐ | ☐ | ☐ |
 | 51 | **Save as JPG**: one page → .jpg; several pages → ZIP on PC / all images at once to the share menu on phones (WhatsApp) | ☐ | ☐ | ☐ |
+| 52 | PC: **Küldés → Outlook (klasszikus)**: downloads a .eml; opening it starts a new Outlook Classic email with the PDF attached, subject = file name, message in the body | ☐ | – | – |
 | 32 | CZ/SK texts checked by a native speaker at HQ | ☑ | | |
