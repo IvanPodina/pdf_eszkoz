@@ -1,4 +1,4 @@
-# PDF Eszköz – test checklist (v2.1.0)
+# PDF Eszköz – test checklist (v2.2.0)
 
 Tick each item on each device. Note the phone model and browser for anything that fails.
 
@@ -41,4 +41,8 @@ Tick each item on each device. Note the phone model and browser for anything tha
 | 36 | **Next page 📷** loop: scan 3 pages in a row without leaving the camera flow | – | ☐ | ☐ |
 | 37 | ✂ on a photo page: re-crop or change the look later; "Keep as photo" still works | ☐ | ☐ | ☐ |
 | 38 | Long receipt / small label keeps its own proportions (not stretched to A4) | – | ☐ | ☐ |
+| 39 | **Küldés** (whole document): share menu opens; Outlook / Teams / WhatsApp / Gmail receive the PDF with the right name, nothing in Downloads | ☐ | ☐ | ☐ |
+| 40 | **Kijelöltek küldése**: only the selected pages are sent | ☐ | ☐ | ☐ |
+| 41 | Optional message arrives in the email body (Outlook / Gmail); subject = file name | ☐ | ☐ | ☐ |
+| 42 | Offline HTML file on PC (no share support): "Letöltés + e-mail" downloads the file and opens a new email | ☐ | – | – |
 | 32 | CZ/SK texts checked by a native speaker at HQ | ☑ | | |

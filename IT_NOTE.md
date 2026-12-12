@@ -23,6 +23,9 @@ Page numbers use the standard PDF Helvetica font. The watermark text is drawn by
 ## Document scanning (v2.1)
 Photos are straightened and cleaned up entirely on the device with the app's own code (edge detection, perspective correction, background normalisation). No extra library and no network access are involved. The original photo is kept in memory only while the app is open, so the page can be re-cropped.
 
+## Sending (v2.2)
+The Send button hands the finished PDF to the operating system's own share menu (Web Share API), so the user picks Outlook, Teams, etc. The app itself never transmits the file. Where sharing is unavailable it downloads the file and opens a `mailto:` draft without attachment.
+
 ## Embedded open-source libraries
 | Library | Version | Licence | Purpose |
 |---|---|---|---|
