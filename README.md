@@ -1,1 +1,16 @@
-# pdf_eszkoz
+# PDF Eszköz
+
+PDF összefűzés, szétválasztás, oldalak átrendezése / forgatása / törlése, képek PDF-be, aláírás és bélyegző – **minden a saját eszközön, feltöltés nélkül.**
+Nyelvek: magyar, English, čeština, slovenčina.
+
+**Használat**
+- Böngészőben: nyisd meg az oldal címét (GitHub Pages), vagy PC-n az `index.html` fájlt dupla kattintással (internet nélkül is működik).
+- Telefonon: nyisd meg a címet, majd *Megosztás → Főképernyőhöz adás* (iPhone) vagy *⋮ → Alkalmazás telepítése* (Android). Ezután internet nélkül is fut.
+
+**Verzió:** 2.0.0 (2026-12-12) – újdonságok: oldalszámozás és vízjel (BIZALMAS, AJÁNLAT, MÁSOLAT, PISZKOZAT vagy saját szöveg). 1.1: visszavonás, nagy előnézet, mozgatható aláírások, űrlapok véglegesítése.
+
+IT-nak: lásd [IT_NOTE.md](IT_NOTE.md). Tesztelés: [TESTING.md](TESTING.md).
+
+---
+
+PDF merge, split, reorder / rotate / delete pages, images to PDF, signature and stamp – **everything runs on the user's device, nothing is uploaded.**

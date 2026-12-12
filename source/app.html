@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src 'self' data:; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#D0002D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PDF Eszköz">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>PDF Eszköz</title>
+<!--
+  PDF Eszköz – version 1
+  All processing happens in the browser on the user's device.
+  No uploads, no analytics, no external requests (enforced by the Content-Security-Policy above).
+  Embedded open-source libraries: pdf-lib 1.17.1 (MIT), pdf.js 6.5.438 (Apache-2.0),
+  fflate 0.8.2 (MIT), SortableJS 1.15.6 (MIT).
+-->
+<style>
+:root{
+  --red:#D0002D; --red-dark:#A30023; --black:#141414; --steel:#5C6168; --grey:#8A9099;
+  --line:#D9DCE0; --bg:#F3F4F5; --card:#FFFFFF; --text:#141414; --muted:#5C6168;
+  --radius:10px; --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,select,input{font:inherit}
+button{cursor:pointer}
+header{background:var(--black);color:#fff;border-bottom:4px solid var(--red);position:sticky;top:0;z-index:20}
+.hrow{display:flex;align-items:center;gap:12px;padding:10px 16px;max-width:1400px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.2px;white-space:nowrap}
+.logo .mark{background:var(--red);color:#fff;font-size:12px;font-weight:900;padding:5px 6px;border-radius:4px;letter-spacing:.5px}
+.spacer{flex:1}
+.lang{background:#2a2a2a;color:#fff;border:1px solid #444;border-radius:8px;padding:6px 8px}
+.folderbtn{background:transparent;color:#fff;border:1px solid #555;border-radius:8px;padding:6px 10px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folderbtn:hover{border-color:var(--red)}
+.tagline{max-width:1400px;margin:0 auto;padding:0 16px 8px;color:#bfc3c8;font-size:12.5px}
+main{max-width:1400px;margin:0 auto;padding:14px 16px calc(96px + var(--safe-b))}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--text);border-radius:8px;padding:9px 13px;font-weight:600;min-height:40px;-webkit-tap-highlight-color:transparent}
+.btn:hover{border-color:var(--grey)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red-dark);border-color:var(--red-dark)}
+.btn.dark{background:var(--black);border-color:var(--black);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.warn{background:#fff3f5;border-color:var(--red);color:var(--red)}
+.btn .ic{font-size:17px;line-height:1}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.selbar{display:none;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:var(--radius);padding:8px 10px;margin-bottom:12px}
+.selbar.show{display:flex}
+.selbar .count{font-weight:700;margin-right:6px}
+.btn.sm{padding:6px 10px;min-height:34px;font-size:14px}
+.empty{border:2px dashed #b9bec4;border-radius:14px;background:#fff;padding:48px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-size:44px;color:var(--red);margin-bottom:8px}
+body.dragging .empty,body.dragging #grid{outline:3px solid var(--red);outline-offset:4px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative;background:var(--card);border:2px solid transparent;border-radius:var(--radius);box-shadow:0 1px 3px rgba(0,0,0,.12);padding:8px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.card.sel{border-color:var(--red);box-shadow:0 0 0 3px rgba(208,0,45,.15)}
+.thumb{position:relative;display:flex;align-items:center;justify-content:center;height:180px;background:#eceef0;border-radius:6px;overflow:hidden;cursor:pointer}
+.thumb canvas{max-width:100%;max-height:100%;box-shadow:0 1px 4px rgba(0,0,0,.25);background:#fff}
+.thumb .loading{color:var(--grey);font-size:12px}
+.check{position:absolute;top:12px;left:12px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.95);border:2px solid var(--grey);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff;pointer-events:none}
+.card.sel .check{background:var(--red);border-color:var(--red)}
+.sigbadge{position:absolute;top:12px;right:12px;background:var(--black);color:#fff;border-radius:10px;font-size:11px;padding:2px 7px;display:none}
+.card.hassig .sigbadge{display:block}
+.meta{display:flex;align-items:baseline;gap:6px;margin:7px 2px 4px;font-size:12.5px;color:var(--muted);min-width:0}
+.meta .num{font-weight:800;color:var(--text);font-size:14px}
+.meta .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:flex;gap:6px}
+.acts button{flex:1;border:1px solid var(--line);background:#fff;border-radius:7px;min-height:36px;font-size:16px;color:var(--steel)}
+.acts button:hover{border-color:var(--red);color:var(--red)}
+.sortable-ghost{opacity:.35}
+.sortable-chosen{transform:scale(1.03)}
+.bottombar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:15;padding:10px 16px calc(10px + var(--safe-b))}
+.bottombar .in{max-width:1400px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.bottombar .info{color:var(--muted);font-size:13.5px;flex:1;min-width:0}
+.modal{position:fixed;inset:0;background:rgba(20,20,20,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:12px}
+.modal.show{display:flex}
+.dialog{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.dialog.wide{max-width:900px}
+.dhead{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:3px solid var(--red);font-weight:800;font-size:17px}
+.dhead .x{margin-left:auto;border:none;background:none;font-size:24px;line-height:1;color:var(--steel)}
+.dbody{padding:16px 18px}
+.dfoot{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px 16px;flex-wrap:wrap}
+label.row{display:flex;align-items:center;gap:8px;margin:8px 0}
+.field{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+.field:focus,.lang:focus{outline:2px solid var(--red);outline-offset:1px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.opt input[type=radio]{accent-color:var(--red)}
+.opt .sub{margin:8px 0 0 26px}
+input[type=checkbox],input[type=range]{accent-color:var(--red)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px;font-weight:600}
+.tabs button.on{background:var(--black);color:#fff;border-color:var(--black)}
+.pad{width:100%;height:180px;border:1px dashed var(--grey);border-radius:10px;background:#fff;touch-action:none;display:block}
+.siglist{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.sigitem{position:relative;border:2px solid var(--line);border-radius:10px;padding:6px;background:repeating-conic-gradient(#f0f0f0 0 25%,#fff 0 50%) 0 0/14px 14px;cursor:pointer}
+.sigitem.on{border-color:var(--red)}
+.sigitem img{display:block;height:54px;max-width:170px;object-fit:contain}
+.sigitem .del{position:absolute;top:-9px;right:-9px;width:24px;height:24px;border-radius:50%;border:none;background:var(--black);color:#fff;font-size:14px;line-height:24px;padding:0}
+.warnnote{font-size:12.5px;color:var(--muted);margin:2px 0 0 26px}
+.sep{border:none;border-top:1px solid var(--line);margin:16px 0}
+.stage{position:relative;margin:0 auto;touch-action:none;background:#eceef0;width:max-content;max-width:100%}
+.stage canvas{display:block;max-width:100%}
+.ghostsig{position:absolute;border:2px dashed var(--red);cursor:grab;touch-action:none}
+.ghostsig img{width:100%;height:100%;display:block;pointer-events:none}
+.ghostsig.placed{border:1.5px dashed var(--steel);cursor:default;background:rgba(92,97,104,.08)}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 16px;border-radius:10px;z-index:60;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.3);display:none;font-size:14px}
+.toast.show{display:block}
+.toast.err{background:var(--red)}
+.toast button{margin-left:12px;background:#fff;color:var(--black);border:none;border-radius:6px;padding:4px 10px;font-weight:700}
+.zoom{position:absolute;right:6px;bottom:6px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(20,20,20,.75);color:#fff;font-size:15px;line-height:32px;padding:0}
+.zoom:hover{background:var(--red)}
+.sigitem2{position:absolute;touch-action:none;cursor:grab;outline:1.5px dashed rgba(92,97,104,.7)}
+.sigitem2.on{outline:2px solid var(--red)}
+.sigitem2 img{position:absolute;left:50%;top:50%;pointer-events:none;transform-origin:center}
+.sigitem2 .rm{position:absolute;top:-13px;right:-13px;width:26px;height:26px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:15px;line-height:26px;padding:0;display:none}
+.sigitem2.on .rm{display:block}
+.pv{position:fixed;inset:0;background:#1b1b1b;z-index:55;display:none;flex-direction:column}
+.pv.show{display:flex}
+.pvhead{display:flex;align-items:center;gap:10px;color:#fff;padding:10px 14px;border-bottom:3px solid var(--red)}
+.pvhead .x{margin-left:auto;background:none;border:none;color:#fff;font-size:28px;line-height:1}
+.pvbody{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:12px;touch-action:pan-x pan-y pinch-zoom}
+.pvbody canvas{background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.5);max-width:none}
+.pvnav{display:flex;gap:10px;justify-content:center;padding:10px 14px calc(10px + var(--safe-b));background:#141414}
+.pvnav .btn{min-width:110px;justify-content:center}
+#placeModal,#sigModal{z-index:58}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:6px 0 4px 26px}
+.grid2 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.grid2 .full{grid-column:1/-1}
+.grid2 select,.grid2 input[type=text],.grid2 input[type=number]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;color:var(--text);background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;font-weight:600}
+.chips button:hover{border-color:var(--red);color:var(--red)}
+.off{opacity:.5}
+.btn.active{border-color:var(--red);color:var(--red);background:#fff3f5}
+@media (max-width:640px){.pvnav .btn{min-width:0;flex:1}.pvnav .btn span{display:none}}
+.busy{position:fixed;inset:0;background:rgba(255,255,255,.7);display:none;align-items:center;justify-content:center;z-index:70;flex-direction:column;gap:10px;font-weight:700}
+.busy.show{display:flex}
+.spin{width:42px;height:42px;border:4px solid #ddd;border-top-color:var(--red);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.touch-only{display:none}
+.btn .ls{display:none}
+body.touch .touch-only{display:inline-flex}
+body.touch .pc-only{display:none !important}
+@media (max-width:640px){
+  .hrow{padding:8px 12px;gap:8px}
+  .logo{font-size:17px}
+  .tagline{padding:0 12px 7px}
+  main{padding:12px 12px calc(96px + var(--safe-b))}
+  #grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+  .thumb{height:140px}
+  .btn{padding:8px 11px}
+  .btn .lbl-long{display:none}
+  .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .toolbar .spacer{display:none}
+  .toolbar .btn{justify-content:center;min-width:0;white-space:nowrap;overflow:hidden}
+  .btn .lf{display:none}
+  .btn .ls{display:inline}
+  .bottombar .info{display:none}
+  .bottombar .btn{flex:1;justify-content:center}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="logo"><span class="mark">PDF</span><span data-t="appName">PDF Eszköz</span></div>
+    <div class="spacer"></div>
+    <button class="folderbtn pc-only" id="folderBtn" type="button" hidden>📁 <span id="folderName"></span></button>
+    <select class="lang" id="lang" aria-label="Language">
+      <option value="hu">HU</option><option value="en">EN</option><option value="cs">CZ</option><option value="sk">SK</option>
+    </select>
+  </div>
+  <div class="tagline" data-t="tagline"></div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <label class="btn primary filebtn"><span class="ic">＋</span><span data-t="addFiles"></span>
+      <input type="file" id="fileIn" multiple accept="application/pdf,.pdf,image/*"></label>
+    <label class="btn filebtn touch-only"><span class="ic">📷</span><span data-t="takePhoto"></span>
+      <input type="file" id="camIn" accept="image/*" capture="environment"></label>
+    <button class="btn" id="sigMgrBtn" type="button"><span class="ic">✍</span><span class="lf" data-t="signatures"></span><span class="ls" data-t="sigShort"></span></button>
+    <button class="btn" id="exBtn" type="button"><span class="ic">#</span><span class="lf" data-t="extras"></span><span class="ls" data-t="extrasShort"></span></button>
+    <button class="btn" id="undoBtn" type="button" disabled><span class="ic">↶</span><span data-t="undo"></span></button>
+    <div class="spacer"></div>
+    <button class="btn" id="clearBtn" type="button" hidden><span class="ic">⟲</span><span data-t="startOver"></span></button>
+  </div>
+
+  <div class="selbar" id="selbar">
+    <span class="count" id="selCount"></span>
+    <button class="btn sm" data-sel="all" type="button" data-t="selAll"></button>
+    <button class="btn sm" data-sel="none" type="button" data-t="selNone"></button>
+    <button class="btn sm" data-sel="rotL" type="button">↺ <span class="lbl-long" data-t="rotL"></span></button>
+    <button class="btn sm" data-sel="rotR" type="button">↻ <span class="lbl-long" data-t="rotR"></span></button>
+    <button class="btn sm" data-sel="del" type="button">✕ <span class="lbl-long" data-t="del"></span></button>
+    <button class="btn sm dark" data-sel="extract" type="button">⤓ <span data-t="saveSelected"></span></button>
+  </div>
+
+  <div class="empty" id="empty">
+    <div class="big">⧉</div>
+    <div data-t="dropHint"></div>
+  </div>
+  <p class="hint" id="reorderHint" hidden></p>
+  <div id="grid"></div>
+</main>
+
+<div class="bottombar">
+  <div class="in">
+    <div class="info" id="info"></div>
+    <button class="btn" id="splitBtn" type="button" disabled><span class="ic">✂</span><span data-t="split"></span></button>
+    <button class="btn primary" id="saveBtn" type="button" disabled><span class="ic">⤓</span><span data-t="saveAll"></span></button>
+  </div>
+</div>
+
+<!-- Save / file name dialog -->
+<div class="modal" id="saveModal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dhead"><span id="saveTitle"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody">
+      <label for="saveName" data-t="fileName"></label>
+      <input class="field" id="saveName" autocomplete="off">
+      <label class="row" id="flatRow" hidden><input type="checkbox" id="flatChk" checked> <span data-t="flatten"></span></label>
+      <p class="hint" id="flatHint" hidden data-t="flattenHint"></p>
+      <p class="hint" id="saveWhere" style="margin-top:8px"></p>
+    </div>
+    <div class="dfoot">
+      <button class="btn" data-close type="button" data-t="cancel"></button>
+      <button class="btn primary" id="saveGo" type="button" data-t="save"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Ready (phones: share needs a fresh tap) -->
+<div class="modal" id="readyModal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dhead"><span data-t="ready"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody"><p id="readyName" style="word-break:break-all;margin:0"></p></div>
+    <div class="dfoot">
+      <button class="btn" id="readyDl" type="button">⤓ <span data-t="download"></span></button>
+      <button class="btn primary" id="readyShare" type="button">⇪ <span data-t="share"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Split dialog -->
+<div class="modal" id="splitModal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dhead"><span data-t="split"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody">
+      <div class="opt"><label class="row" style="margin:0"><input type="radio" name="sm" value="each" checked> <span data-t="splitEach"></span></label></div>
+      <div class="opt"><label class="row" style="margin:0"><input type="radio" name="sm" value="ranges"> <span data-t="splitRanges"></span></label>
+        <div class="sub"><input class="field" id="rangesIn" autocomplete="off"></div></div>
+      <div class="opt"><label class="row" style="margin:0"><input type="radio" name="sm" value="n"> <span data-t="splitN"></span></label>
+        <div class="sub"><label class="row" style="margin:0"><span data-t="pagesPerFile"></span> <input class="field" id="nIn" type="number" min="1" value="2" style="width:90px"></label></div></div>
+      <hr class="sep">
+      <div id="outChoice">
+        <label class="row"><input type="radio" name="so" value="zip" checked> <span data-t="asZip"></span></label>
+        <label class="row" id="sepRow"><input type="radio" name="so" value="sep"> <span data-t="asSeparate"></span></label>
+      </div>
+      <p class="hint" id="splitPreview"></p>
+    </div>
+    <div class="dfoot">
+      <button class="btn" data-close type="button" data-t="cancel"></button>
+      <button class="btn primary" id="splitGo" type="button" data-t="split"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Signature manager -->
+<div class="modal" id="sigModal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dhead"><span data-t="signatures"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody">
+      <div class="tabs"><button type="button" class="on" data-tab="draw" data-t="draw"></button><button type="button" data-tab="upload" data-t="upload"></button></div>
+      <div id="tabDraw">
+        <canvas class="pad" id="pad"></canvas>
+        <div style="display:flex;gap:8px;margin-top:8px;justify-content:flex-end">
+          <button class="btn sm" id="padClear" type="button" data-t="clearPad"></button>
+          <button class="btn sm primary" id="padAdd" type="button" data-t="add"></button>
+        </div>
+      </div>
+      <div id="tabUpload" hidden>
+        <label class="row"><input type="checkbox" id="rmBg" checked> <span data-t="removeBg"></span></label>
+        <label class="btn filebtn"><span class="ic">⤒</span><span data-t="chooseImage"></span><input type="file" id="sigFile" accept="image/*"></label>
+      </div>
+      <hr class="sep">
+      <div style="font-weight:700" data-t="mySigs"></div>
+      <div class="siglist" id="sigList"></div>
+      <p class="hint" id="noSigs" data-t="noSigs"></p>
+      <hr class="sep">
+      <label class="row"><input type="checkbox" id="remember"> <span data-t="remember"></span></label>
+      <div class="warnnote" data-t="rememberWarn"></div>
+      <div style="margin-top:10px"><button class="btn sm warn" id="forgetBtn" type="button" data-t="forget"></button></div>
+    </div>
+    <div class="dfoot"><button class="btn primary" data-close type="button" data-t="done"></button></div>
+  </div>
+</div>
+
+<!-- Place signature -->
+<div class="modal" id="placeModal" role="dialog" aria-modal="true">
+  <div class="dialog wide">
+    <div class="dhead"><span id="placeTitle"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody">
+      <p class="hint" data-t="placeHint"></p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px">
+        <div class="siglist" id="placeSigs" style="margin:0"></div>
+        <button class="btn sm" id="addToPage" type="button">＋ <span data-t="addToPage"></span></button>
+      </div>
+      <div class="stage" id="stage"><canvas id="stageCanvas"></canvas></div>
+      <label class="row" style="margin-top:12px"><span data-t="size"></span> <input type="range" id="sigSize" min="3" max="80" value="25" style="flex:1"></label>
+    </div>
+    <div class="dfoot">
+      <button class="btn" data-close type="button" data-t="cancel"></button>
+      <button class="btn primary" id="placeGo" type="button" data-t="done"></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="exModal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dhead"><span data-t="extras"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody">
+      <label class="row"><input type="checkbox" id="numOn"> <strong data-t="pageNumbers"></strong></label>
+      <div class="grid2" id="numOpts">
+        <label><span data-t="position"></span><select id="numPos"><option value="bc" data-t="posBC"></option><option value="br" data-t="posBR"></option><option value="bl" data-t="posBL"></option><option value="tr" data-t="posTR"></option></select></label>
+        <label><span data-t="format"></span><select id="numFmt"><option value="n">1</option><option value="nN">1 / 12</option><option value="dash">- 1 -</option></select></label>
+        <label><span data-t="size"></span><select id="numSize"><option value="9" data-t="sizeS"></option><option value="11" data-t="sizeM"></option><option value="14" data-t="sizeL"></option></select></label>
+        <label><span data-t="startAt"></span><input type="number" id="numStart" min="0" max="9999" value="1"></label>
+        <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input type="checkbox" id="numSkip"> <span data-t="skipFirst"></span></label>
+      </div>
+      <hr class="sep">
+      <label class="row"><input type="checkbox" id="wmOn"> <strong data-t="watermark"></strong></label>
+      <div class="grid2" id="wmOpts">
+        <div class="full chips" id="wmPresets"></div>
+        <label class="full"><span data-t="wmText"></span><input type="text" id="wmText" maxlength="40" autocomplete="off"></label>
+        <label><span data-t="layout"></span><select id="wmLayout"><option value="diag" data-t="diag"></option><option value="horiz" data-t="horiz"></option></select></label>
+        <label><span data-t="color"></span><select id="wmColor"><option value="grey" data-t="grey"></option><option value="red" data-t="red"></option><option value="black" data-t="black"></option></select></label>
+        <label class="full"><span data-t="opacity"></span><input type="range" id="wmOpacity" min="8" max="60" value="22"></label>
+        <label class="full" style="flex-direction:row;align-items:center;gap:8px;color:var(--text)"><input type="checkbox" id="wmFirst"> <span data-t="firstOnly"></span></label>
+      </div>
+      <p class="hint" style="margin-top:12px" data-t="extrasHint"></p>
+    </div>
+    <div class="dfoot"><button class="btn primary" data-close type="button" data-t="done"></button></div>
+  </div>
+</div>
+
+<div class="pv" id="pv" role="dialog" aria-modal="true">
+  <div class="pvhead"><strong id="pvTitle"></strong><span id="pvFile" style="color:#bfc3c8;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button class="x" id="pvClose" type="button" aria-label="close">×</button></div>
+  <div class="pvbody" id="pvBody"><canvas id="pvCanvas"></canvas></div>
+  <div class="pvnav">
+    <button class="btn" id="pvPrev" type="button">‹ <span data-t="prev"></span></button>
+    <button class="btn" id="pvRot" type="button">↻</button>
+    <button class="btn" id="pvSign" type="button">✍</button>
+    <button class="btn" id="pvNext" type="button"><span data-t="next"></span> ›</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy"><div class="spin"></div><div id="busyText"></div></div>
+
+<script>/*LIB:pdflib*/</script>
+<script>/*LIB:fflate*/</script>
+<script>/*LIB:sortable*/</script>
+<script id="pdfWorkerSrc" type="text/plain">/*LIB:pdfworker_b64*/</script>
+<script type="module">/*LIB:pdfjs*/</script>
+<script type="module">
+(() => {
+const { PDFDocument, degrees } = PDFLib;
+
+/* ---------- worker for pdf.js, built from embedded code (no network) ---------- */
+(function initWorker(){
+  const b64 = document.getElementById('pdfWorkerSrc').textContent.trim();
+  const bin = atob(b64); const u8 = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([u8],{type:'text/javascript'}));
+})();
+
+/* ---------- i18n ---------- */
+const I18N = {
+hu:{appName:"PDF Eszköz",tagline:"Minden a saját eszközödön történik – a fájlok sehova nem kerülnek feltöltésre.",addFiles:"Fájlok hozzáadása",takePhoto:"Fotó készítése",signatures:"Aláírás / bélyegző",startOver:"Új kezdése",sure:"Biztos? Kattints újra",dropHint:"Húzd ide a PDF-eket vagy képeket, vagy használd a „Fájlok hozzáadása” gombot.",selected:"{n} kijelölve",selAll:"Mind",selNone:"Egyik sem",rotL:"Forgatás balra",rotR:"Forgatás jobbra",del:"Törlés",saveSelected:"Kijelöltek mentése",saveAll:"Mentés PDF-ként",split:"Szétválasztás",pagesInfo:"{n} oldal · {f} fájl",folderNone:"Letöltések",folderSet:"Mentési mappa kiválasztása",fileName:"Fájlnév",cancel:"Mégse",save:"Mentés",saveTo:"Mentés ide: {f}",saveToDl:"Mentés a Letöltések mappába",ready:"Kész a fájl",download:"Letöltés",share:"Megosztás",splitEach:"Minden oldal külön fájlba",splitRanges:"Tartományok szerint",splitN:"N oldalanként",pagesPerFile:"Oldal / fájl:",rangesPh:"pl. 1-3, 4-6, 7",asZip:"Egy ZIP fájlba",asSeparate:"Külön fájlokként (a mentési mappába)",willCreate:"{n} fájl készül.",badRange:"Hibás tartomány: {r}",working:"Feldolgozás…",saved:"Elmentve: {f}",savedN:"{n} fájl elmentve ide: {f}",noSel:"Előbb jelölj ki oldalakat.",pwErr:"„{f}” jelszóval védett, nem nyitható meg.",readErr:"„{f}” nem olvasható.",draw:"Rajzolás",upload:"Kép feltöltése",clearPad:"Újra",add:"Hozzáadás",removeBg:"Fehér háttér eltávolítása",chooseImage:"Kép kiválasztása",mySigs:"Aláírásaim, bélyegzőim",noSigs:"Még nincs aláírás. Rajzolj egyet vagy tölts fel képet.",remember:"Megjegyzés ezen az eszközön",rememberWarn:"Figyelem: bárki, aki ezt az eszközt használja, fel tudja használni.",forget:"Elfelejtés erről az eszközről",forgotten:"Az aláírások törölve erről az eszközről.",done:"Kész",placeTitle:"Aláírások – {n}. oldal",placeHint:"Húzd a helyére, a csúszkával méretezd. Koppints egy aláírásra a kijelöléshez, a × törli.",size:"Méret",place:"Elhelyezés",clearPageSigs:"Aláírások törlése erről az oldalról",needSig:"Előbb adj hozzá egy aláírást.",reorder:"Az oldalak sorrendje húzással módosítható.",reorderTouch:"Tartsd lenyomva, majd húzd az oldalt az átrendezéshez.",rotate:"Forgatás",sign:"Aláírás",remove:"Törlés",permDenied:"Nincs engedély a mappába írni – a Letöltésekbe mentem.",sfxMerged:"osszefuzott",sfxEdited:"szerkesztett",sfxSplit:"szetvalasztva",photo:"foto",shareFail:"A megosztás nem sikerült – használd a Letöltést.",undo:"Visszavonás",undone:"Visszavonva.",pagesDeleted:"{n} oldal törölve.",prev:"Előző",next:"Következő",addToPage:"Hozzáadás az oldalhoz",flatten:"Kitölthető mezők véglegesítése (ajánlott)",flattenHint:"A fájlban kitölthető űrlapmezők vannak. Véglegesítve a beírt adatok biztosan megmaradnak, de utána már nem szerkeszthetők.",pageOf:"{n}. oldal / {m}",extras:"Oldalszám / vízjel",pageNumbers:"Oldalszámozás",position:"Hely",posBC:"Lent középen",posBR:"Lent jobbra",posBL:"Lent balra",posTR:"Fent jobbra",format:"Formátum",sizeS:"Kicsi",sizeM:"Közepes",sizeL:"Nagy",startAt:"Kezdő szám",skipFirst:"Az első oldalra ne kerüljön szám",watermark:"Vízjel",wmText:"Szöveg",layout:"Elrendezés",diag:"Átlósan",horiz:"Vízszintesen",color:"Szín",grey:"Szürke",red:"Piros",black:"Fekete",opacity:"Erősség",firstOnly:"Csak az első oldalon",extrasHint:"Mentéskor és szétválasztáskor is érvényes. Szétválasztásnál minden fájl a kezdő számtól számoz.",infoNum:"+ oldalszám",infoWm:"+ vízjel",sigShort:"Aláírás",extrasShort:"Szám / vízjel"},
+en:{appName:"PDF Tool",tagline:"Everything happens on your device – files are never uploaded anywhere.",addFiles:"Add files",takePhoto:"Take photo",signatures:"Signature / stamp",startOver:"Start over",sure:"Sure? Click again",dropHint:"Drop PDFs or images here, or use the “Add files” button.",selected:"{n} selected",selAll:"All",selNone:"None",rotL:"Rotate left",rotR:"Rotate right",del:"Delete",saveSelected:"Save selected",saveAll:"Save as PDF",split:"Split",pagesInfo:"{n} pages · {f} files",folderNone:"Downloads",folderSet:"Choose save folder",fileName:"File name",cancel:"Cancel",save:"Save",saveTo:"Saving to: {f}",saveToDl:"Saving to Downloads",ready:"File ready",download:"Download",share:"Share",splitEach:"Each page as a separate file",splitRanges:"By ranges",splitN:"Every N pages",pagesPerFile:"Pages per file:",rangesPh:"e.g. 1-3, 4-6, 7",asZip:"As one ZIP file",asSeparate:"As separate files (into the save folder)",willCreate:"{n} files will be created.",badRange:"Invalid range: {r}",working:"Working…",saved:"Saved: {f}",savedN:"{n} files saved to: {f}",noSel:"Select pages first.",pwErr:"“{f}” is password-protected and can't be opened.",readErr:"“{f}” can't be read.",draw:"Draw",upload:"Upload image",clearPad:"Clear",add:"Add",removeBg:"Remove white background",chooseImage:"Choose image",mySigs:"My signatures and stamps",noSigs:"No signature yet. Draw one or upload an image.",remember:"Remember on this device",rememberWarn:"Note: anyone using this device will be able to use it.",forget:"Forget on this device",forgotten:"Signatures removed from this device.",done:"Done",placeTitle:"Signatures – page {n}",placeHint:"Drag into place, resize with the slider. Tap a signature to select it; × removes it.",size:"Size",place:"Place",clearPageSigs:"Remove signatures from this page",needSig:"Add a signature first.",reorder:"Drag pages to change their order.",reorderTouch:"Press and hold a page, then drag to reorder.",rotate:"Rotate",sign:"Sign",remove:"Delete",permDenied:"No permission to write to the folder – saving to Downloads.",sfxMerged:"merged",sfxEdited:"edited",sfxSplit:"split",photo:"photo",shareFail:"Sharing failed – use Download instead.",undo:"Undo",undone:"Undone.",pagesDeleted:"{n} page(s) deleted.",prev:"Previous",next:"Next",addToPage:"Add to page",flatten:"Lock fillable form fields (recommended)",flattenHint:"This file has fillable form fields. Locking them keeps the typed-in data safe, but they can't be edited afterwards.",pageOf:"Page {n} / {m}",extras:"Page numbers / watermark",pageNumbers:"Page numbers",position:"Position",posBC:"Bottom centre",posBR:"Bottom right",posBL:"Bottom left",posTR:"Top right",format:"Format",sizeS:"Small",sizeM:"Medium",sizeL:"Large",startAt:"Start at",skipFirst:"No number on the first page",watermark:"Watermark",wmText:"Text",layout:"Layout",diag:"Diagonal",horiz:"Horizontal",color:"Colour",grey:"Grey",red:"Red",black:"Black",opacity:"Strength",firstOnly:"First page only",extrasHint:"Applied when saving and when splitting. Split files are each numbered from the start number.",infoNum:"+ page numbers",infoWm:"+ watermark",sigShort:"Signature",extrasShort:"No. / watermark"},
+cs:{appName:"PDF nástroj",tagline:"Vše probíhá ve vašem zařízení – soubory se nikam nenahrávají.",addFiles:"Přidat soubory",takePhoto:"Vyfotit",signatures:"Podpis / razítko",startOver:"Začít znovu",sure:"Opravdu? Klikněte znovu",dropHint:"Přetáhněte sem PDF nebo obrázky, nebo použijte tlačítko „Přidat soubory“.",selected:"Vybráno: {n}",selAll:"Vše",selNone:"Nic",rotL:"Otočit doleva",rotR:"Otočit doprava",del:"Smazat",saveSelected:"Uložit vybrané",saveAll:"Uložit jako PDF",split:"Rozdělit",pagesInfo:"Stran: {n} · souborů: {f}",folderNone:"Stažené soubory",folderSet:"Vybrat složku pro ukládání",fileName:"Název souboru",cancel:"Zrušit",save:"Uložit",saveTo:"Ukládá se do: {f}",saveToDl:"Ukládá se do Stažených souborů",ready:"Soubor je připraven",download:"Stáhnout",share:"Sdílet",splitEach:"Každá stránka zvlášť",splitRanges:"Podle rozsahů",splitN:"Po N stránkách",pagesPerFile:"Stran na soubor:",rangesPh:"např. 1-3, 4-6, 7",asZip:"Jako jeden soubor ZIP",asSeparate:"Jako samostatné soubory (do složky)",willCreate:"Vytvoří se souborů: {n}.",badRange:"Neplatný rozsah: {r}",working:"Zpracovávám…",saved:"Uloženo: {f}",savedN:"Uloženo souborů: {n} do: {f}",noSel:"Nejprve vyberte stránky.",pwErr:"„{f}“ je chráněn heslem a nelze jej otevřít.",readErr:"„{f}“ nelze přečíst.",draw:"Nakreslit",upload:"Nahrát obrázek",clearPad:"Vymazat",add:"Přidat",removeBg:"Odstranit bílé pozadí",chooseImage:"Vybrat obrázek",mySigs:"Moje podpisy a razítka",noSigs:"Zatím žádný podpis. Nakreslete jej nebo nahrajte obrázek.",remember:"Zapamatovat v tomto zařízení",rememberWarn:"Pozor: kdokoli, kdo používá toto zařízení, jej bude moci použít.",forget:"Zapomenout v tomto zařízení",forgotten:"Podpisy byly z tohoto zařízení odstraněny.",done:"Hotovo",placeTitle:"Podpisy – strana {n}",placeHint:"Přetáhněte na místo, velikost upravte posuvníkem. Klepnutím podpis vyberete, × jej odebere.",size:"Velikost",place:"Umístit",clearPageSigs:"Odebrat podpisy z této stránky",needSig:"Nejprve přidejte podpis.",reorder:"Pořadí stránek změníte přetažením.",reorderTouch:"Podržte stránku a přetáhněte ji na nové místo.",rotate:"Otočit",sign:"Podepsat",remove:"Smazat",permDenied:"Chybí oprávnění zapisovat do složky – ukládám do Stažených souborů.",sfxMerged:"slouceno",sfxEdited:"upraveno",sfxSplit:"rozdeleno",photo:"foto",shareFail:"Sdílení se nezdařilo – použijte Stáhnout.",undo:"Zpět",undone:"Vráceno zpět.",pagesDeleted:"Smazáno stran: {n}.",prev:"Předchozí",next:"Další",addToPage:"Přidat na stránku",flatten:"Uzamknout vyplnitelná pole (doporučeno)",flattenHint:"Soubor obsahuje vyplnitelná pole formuláře. Po uzamčení zůstanou vyplněné údaje zachovány, ale už je nelze upravovat.",pageOf:"Strana {n} / {m}",extras:"Čísla stran / vodoznak",pageNumbers:"Číslování stran",position:"Umístění",posBC:"Dole uprostřed",posBR:"Dole vpravo",posBL:"Dole vlevo",posTR:"Nahoře vpravo",format:"Formát",sizeS:"Malá",sizeM:"Střední",sizeL:"Velká",startAt:"Začít od",skipFirst:"Bez čísla na první straně",watermark:"Vodoznak",wmText:"Text",layout:"Rozvržení",diag:"Úhlopříčně",horiz:"Vodorovně",color:"Barva",grey:"Šedá",red:"Červená",black:"Černá",opacity:"Sytost",firstOnly:"Jen na první straně",extrasHint:"Použije se při ukládání i rozdělení. Při rozdělení se každý soubor čísluje od počátečního čísla.",infoNum:"+ čísla stran",infoWm:"+ vodoznak",sigShort:"Podpis",extrasShort:"Čísla / vodoznak"},
+sk:{appName:"PDF nástroj",tagline:"Všetko prebieha vo vašom zariadení – súbory sa nikam nenahrávajú.",addFiles:"Pridať súbory",takePhoto:"Odfotiť",signatures:"Podpis / pečiatka",startOver:"Začať odznova",sure:"Naozaj? Kliknite znova",dropHint:"Presuňte sem PDF alebo obrázky, alebo použite tlačidlo „Pridať súbory“.",selected:"Vybrané: {n}",selAll:"Všetko",selNone:"Nič",rotL:"Otočiť doľava",rotR:"Otočiť doprava",del:"Odstrániť",saveSelected:"Uložiť vybrané",saveAll:"Uložiť ako PDF",split:"Rozdeliť",pagesInfo:"Strán: {n} · súborov: {f}",folderNone:"Stiahnuté súbory",folderSet:"Vybrať priečinok na ukladanie",fileName:"Názov súboru",cancel:"Zrušiť",save:"Uložiť",saveTo:"Ukladá sa do: {f}",saveToDl:"Ukladá sa do Stiahnutých súborov",ready:"Súbor je pripravený",download:"Stiahnuť",share:"Zdieľať",splitEach:"Každá strana samostatne",splitRanges:"Podľa rozsahov",splitN:"Po N stranách",pagesPerFile:"Strán na súbor:",rangesPh:"napr. 1-3, 4-6, 7",asZip:"Ako jeden súbor ZIP",asSeparate:"Ako samostatné súbory (do priečinka)",willCreate:"Vytvorí sa súborov: {n}.",badRange:"Neplatný rozsah: {r}",working:"Spracúvam…",saved:"Uložené: {f}",savedN:"Uložené súbory: {n} do: {f}",noSel:"Najprv vyberte strany.",pwErr:"„{f}“ je chránený heslom a nedá sa otvoriť.",readErr:"„{f}“ sa nedá prečítať.",draw:"Nakresliť",upload:"Nahrať obrázok",clearPad:"Vymazať",add:"Pridať",removeBg:"Odstrániť biele pozadie",chooseImage:"Vybrať obrázok",mySigs:"Moje podpisy a pečiatky",noSigs:"Zatiaľ žiadny podpis. Nakreslite ho alebo nahrajte obrázok.",remember:"Zapamätať v tomto zariadení",rememberWarn:"Pozor: ktokoľvek, kto používa toto zariadenie, ho bude môcť použiť.",forget:"Zabudnúť v tomto zariadení",forgotten:"Podpisy boli z tohto zariadenia odstránené.",done:"Hotovo",placeTitle:"Podpisy – strana {n}",placeHint:"Presuňte na miesto, veľkosť upravte posuvníkom. Ťuknutím podpis vyberiete, × ho odstráni.",size:"Veľkosť",place:"Umiestniť",clearPageSigs:"Odstrániť podpisy z tejto strany",needSig:"Najprv pridajte podpis.",reorder:"Poradie strán zmeníte presunutím.",reorderTouch:"Podržte stranu a presuňte ju na nové miesto.",rotate:"Otočiť",sign:"Podpísať",remove:"Odstrániť",permDenied:"Chýba povolenie zapisovať do priečinka – ukladám do Stiahnutých súborov.",sfxMerged:"zlucene",sfxEdited:"upravene",sfxSplit:"rozdelene",photo:"foto",shareFail:"Zdieľanie zlyhalo – použite Stiahnuť.",undo:"Späť",undone:"Vrátené späť.",pagesDeleted:"Odstránené strany: {n}.",prev:"Predchádzajúca",next:"Ďalšia",addToPage:"Pridať na stranu",flatten:"Uzamknúť vypĺňateľné polia (odporúčané)",flattenHint:"Súbor obsahuje vypĺňateľné polia formulára. Po uzamknutí zostanú vyplnené údaje zachované, ale už sa nedajú upravovať.",pageOf:"Strana {n} / {m}",extras:"Čísla strán / vodoznak",pageNumbers:"Číslovanie strán",position:"Umiestnenie",posBC:"Dole v strede",posBR:"Dole vpravo",posBL:"Dole vľavo",posTR:"Hore vpravo",format:"Formát",sizeS:"Malé",sizeM:"Stredné",sizeL:"Veľké",startAt:"Začať od",skipFirst:"Bez čísla na prvej strane",watermark:"Vodoznak",wmText:"Text",layout:"Rozloženie",diag:"Uhlopriečne",horiz:"Vodorovne",color:"Farba",grey:"Sivá",red:"Červená",black:"Čierna",opacity:"Sýtosť",firstOnly:"Len na prvej strane",extrasHint:"Použije sa pri ukladaní aj rozdelení. Pri rozdelení sa každý súbor čísluje od počiatočného čísla.",infoNum:"+ čísla strán",infoWm:"+ vodoznak",sigShort:"Podpis",extrasShort:"Čísla / vodoznak"}
+};
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+let lang = store.get('pdfe_lang') || (()=>{
+  const l=(navigator.language||'en').slice(0,2).toLowerCase();
+  return ({hu:'hu',cs:'cs',sk:'sk'})[l] || 'en';
+})();
+const t = (k, v={}) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_,x)=> v[x] ?? '');
+
+/* ---------- environment ---------- */
+const $ = s => document.querySelector(s);
+const isTouch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && /Mac/.test(navigator.platform));
+if (isTouch) document.body.classList.add('touch');
+const canPickDir = !isTouch && 'showDirectoryPicker' in window;
+
+/* ---------- state ---------- */
+const sources = [];     // {name, bytes, doc, lib}
+let pages = [];         // {id, src, idx, baseRot, rot, view:[x0,y0,x1,y1], sel, sigs:[]}
+let sigs = [];          // {id, url, w, h}
+let activeSig = null;
+let uid = 1;
+let lastClicked = null;
+let dirHandle = null;
+
+/* ---------- UI helpers ---------- */
+function applyLang(){
+  document.documentElement.lang = lang;
+  $('#lang').value = lang;
+  document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  document.title = t('appName');
+  $('#rangesIn').placeholder = t('rangesPh');
+  $('#reorderHint').textContent = isTouch ? t('reorderTouch') : t('reorder');
+  updateFolderUI(); refreshGridLabels(); updateBars();
+}
+let toastTimer;
+function toast(msg, err=false, action=null){
+  const el=$('#toast'); el.textContent=msg; el.classList.toggle('err',err); el.classList.add('show');
+  if(action){ const b=document.createElement('button'); b.type='button'; b.textContent=action.label; b.onclick=()=>{ el.classList.remove('show'); action.fn(); }; el.appendChild(b); }
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'), action?6000:(err?5000:3200));
+}
+function busy(on){ $('#busyText').textContent=t('working'); $('#busy').classList.toggle('show',on); }
+function openModal(id){ $(id).classList.add('show'); }
+function closeModal(el){ (typeof el==='string'?$(el):el).classList.remove('show'); }
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m || e.target.closest('[data-close]')) closeModal(m); });
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.modal.show').forEach(closeModal); });
+
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const cleanName = s => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_').replace(/\s+/g,' ').trim().slice(0,150) || 'dokumentum';
+const baseOf = n => cleanName(n.replace(/\.[^.]+$/,''));
+function rangesText(nums){ // [1,2,3,5] -> "1-3_5"
+  const out=[]; let s=nums[0], p=nums[0];
+  for(let i=1;i<=nums.length;i++){ const n=nums[i]; if(n===p+1){p=n;continue;} out.push(s===p?''+s:s+'-'+p); s=p=n; }
+  return out.join('_');
+}
+function b64ToBytes(dataUrl){ const b=atob(dataUrl.split(',')[1]); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i); return u; }
+
+/* ---------- loading files ---------- */
+async function loadImageFile(file){
+  const url = URL.createObjectURL(file);
+  try{
+    const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; });
+    return img;
+  } finally { setTimeout(()=>URL.revokeObjectURL(url), 1000); }
+}
+async function imageToPdf(file){
+  const img = await loadImageFile(file);
+  const MAX=2400; let w=img.naturalWidth, h=img.naturalHeight; const k=Math.min(1, MAX/Math.max(w,h));
+  w=Math.round(w*k); h=Math.round(h*k);
+  const c=document.createElement('canvas'); c.width=w; c.height=h;
+  const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
+  const blob = await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));
+  const jpg = new Uint8Array(await blob.arrayBuffer());
+  const doc = await PDFDocument.create();
+  const im = await doc.embedJpg(jpg);
+  const land = w>h; const PW = land?841.89:595.28, PH = land?595.28:841.89, M=14;
+  const s = Math.min((PW-2*M)/w,(PH-2*M)/h);
+  const page = doc.addPage([PW,PH]);
+  page.drawImage(im,{x:(PW-w*s)/2,y:(PH-h*s)/2,width:w*s,height:h*s});
+  return await doc.save();
+}
+async function addFiles(files){
+  files = Array.from(files||[]); if(!files.length) return;
+  busy(true); let pushed=false;
+  try{
+    for(const f of files){
+      const isPdf = f.type==='application/pdf' || /\.pdf$/i.test(f.name);
+      const isImg = f.type.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(f.name);
+      if(!isPdf && !isImg){ toast(t('readErr',{f:f.name}),true); continue; }
+      let bytes;
+      try{
+        bytes = isPdf ? new Uint8Array(await f.arrayBuffer()) : await imageToPdf(f);
+      }catch(e){ console.warn(e); toast(t('readErr',{f:f.name}),true); continue; }
+      let doc;
+      try{
+        doc = await pdfjsLib.getDocument({data:bytes.slice(), isEvalSupported:false, disableFontFace:false}).promise;
+      }catch(e){
+        console.warn(e); toast(e && e.name==='PasswordException' ? t('pwErr',{f:f.name}) : t('readErr',{f:f.name}), true); continue;
+      }
+      let lib=null, hasForm=false;
+      try{ lib = await PDFDocument.load(bytes,{ignoreEncryption:true, updateMetadata:false}); hasForm = lib.getForm().getFields().length>0; }catch(e){ console.warn(e); }
+      if(!pushed){ pushHist(); pushed=true; }
+      let name = f.name;
+      if(!isPdf && /^image\.(jpe?g|png)$/i.test(name)) name = t('photo')+'_'+today()+'.jpg';
+      const src = sources.push({name, bytes, doc, lib, hasForm, libFlat:null}) - 1;
+      for(let i=0;i<doc.numPages;i++){
+        const pg = await doc.getPage(i+1);
+        pages.push({id:uid++, src, idx:i, baseRot:pg.rotate||0, rot:0, view:pg.view.slice(), sel:false, sigs:[]});
+      }
+    }
+  } finally { busy(false); }
+  renderGrid();
+}
+$('#fileIn').addEventListener('change',e=>{ addFiles(e.target.files); e.target.value=''; });
+$('#camIn').addEventListener('change',e=>{ addFiles(e.target.files); e.target.value=''; });
+// drag & drop files (PC)
+let dragDepth=0;
+window.addEventListener('dragenter',e=>{ if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')){ dragDepth++; document.body.classList.add('dragging'); }});
+window.addEventListener('dragleave',()=>{ if(--dragDepth<=0){dragDepth=0;document.body.classList.remove('dragging');} });
+window.addEventListener('dragover',e=>{ if(e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+window.addEventListener('drop',e=>{ if(e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); dragDepth=0; document.body.classList.remove('dragging'); addFiles(e.dataTransfer.files); }});
+
+/* ---------- signature drawing helpers ---------- */
+const rotBoxCW = b => ({nx:1-(b.ny+b.nh), ny:b.nx, nw:b.nh, nh:b.nw});
+function boxAt(box, from, to){ let b={...box}; let d=((to-from)%360+360)%360; while(d>0){ b=rotBoxCW(b); d-=90; } return b; }
+const imgCache = new Map();
+function sigImg(url){ let im=imgCache.get(url); if(!im){ im=new Image(); im.src=url; imgCache.set(url,im); } return im; }
+async function sigImgsReady(list){ await Promise.all(list.map(s=>{ const im=sigImg(s.url); return im.complete ? null : new Promise(r=>{ im.addEventListener('load',r,{once:true}); im.addEventListener('error',r,{once:true}); }); })); }
+function drawSigsOn(ctx, p, W, H){
+  const R = totalRot(p);
+  for(const s of p.sigs){
+    const b = boxAt(s.box, s.r, R), d = ((R-s.r)%360+360)%360, im = sigImg(s.url);
+    if(!im.complete || !im.naturalWidth) continue;
+    const w = d%180 ? b.nh*H : b.nw*W, h = d%180 ? b.nw*W : b.nh*H;
+    ctx.save(); ctx.translate((b.nx+b.nw/2)*W, (b.ny+b.nh/2)*H); ctx.rotate(d*Math.PI/180);
+    ctx.drawImage(im, -w/2, -h/2, w, h); ctx.restore();
+  }
+}
+async function renderPageTo(p, canvas, fitW, fitH, quality=1){
+  const pg = await sources[p.src].doc.getPage(p.idx+1);
+  const rotation = totalRot(p);
+  const v1 = pg.getViewport({scale:1, rotation});
+  const css = Math.min(fitW/v1.width, fitH/v1.height);
+  const dpr = Math.min(2, devicePixelRatio||1) * quality;
+  let scale = css*dpr; const maxDim = 4096; scale = Math.min(scale, maxDim/Math.max(v1.width, v1.height));
+  const vp = pg.getViewport({scale, rotation});
+  const tmp = document.createElement('canvas'); tmp.width=Math.ceil(vp.width); tmp.height=Math.ceil(vp.height);
+  const tctx = tmp.getContext('2d');
+  await pg.render({canvasContext:tctx, canvas:tmp, viewport:vp}).promise;
+  const pi = pages.indexOf(p);
+  if(pi>=0 && extrasActive()){ if(wantsWm(pi)) await wmReady(); drawExtrasOn(tctx, p, tmp.width, tmp.height, pi, pages.length); }
+  if(p.sigs.length){ await sigImgsReady(p.sigs); drawSigsOn(tctx, p, tmp.width, tmp.height); }
+  canvas.width=tmp.width; canvas.height=tmp.height; canvas.getContext('2d').drawImage(tmp,0,0);
+  return {cssW: v1.width*css, cssH: v1.height*css};
+}
+
+/* ---------- page numbers & watermark ---------- */
+const WM_PRESETS = {hu:['BIZALMAS','AJÁNLAT','MÁSOLAT','PISZKOZAT'], en:['CONFIDENTIAL','QUOTATION','COPY','DRAFT'], cs:['DŮVĚRNÉ','NABÍDKA','KOPIE','KONCEPT'], sk:['DÔVERNÉ','PONUKA','KÓPIA','KONCEPT']};
+const WM_COLORS = {grey:[0.45,0.47,0.5], red:[0.816,0,0.176], black:[0.08,0.08,0.08]};
+let extras = {num:{on:false,pos:'bc',fmt:'n',size:9,start:1,skip:false}, wm:{on:false,text:'',layout:'diag',color:'grey',opacity:22,first:false}};
+let extrasVer = 0;
+try{ const saved=JSON.parse(store.get('pdfe_extras')||'null'); if(saved){ Object.assign(extras.num,saved.num||{}); Object.assign(extras.wm,saved.wm||{}); } }catch(e){}
+const visDims = p => { const [x0,y0,x1,y1]=p.view, PW=x1-x0, PH=y1-y0; return totalRot(p)%180 ? [PH,PW] : [PW,PH]; };
+function numLabel(i, total){
+  const n=i+extras.num.start, N=total+extras.num.start-1;
+  return extras.num.fmt==='nN' ? n+' / '+N : extras.num.fmt==='dash' ? '- '+n+' -' : ''+n;
+}
+function numSpot(VW, VH, tw, size){ // visual coords (from top-left) of the text baseline start, in points
+  const m=26, pos=extras.num.pos;
+  const x = pos.endsWith('c') ? (VW-tw)/2 : pos.endsWith('r') ? VW-m-tw : m;
+  const yb = pos.startsWith('t') ? m+size : VH-m;
+  return [x, yb];
+}
+function wantsNum(i){ return extras.num.on && !(extras.num.skip && i===0); }
+function wantsWm(i){ return extras.wm.on && extras.wm.text.trim() && !(extras.wm.first && i>0); }
+const wmCache = new Map();
+function wmImage(){ // text rendered by the device's own fonts -> works for every language's accents
+  const key = extras.wm.text+'|'+extras.wm.color;
+  if(wmCache.has(key)) return wmCache.get(key);
+  const c=document.createElement('canvas'), g=c.getContext('2d'), fs=200;
+  const font = '800 '+fs+'px "Arial Black", "Segoe UI", system-ui, Arial, sans-serif';
+  g.font=font; const tw=Math.ceil(g.measureText(extras.wm.text).width);
+  c.width=tw+40; c.height=Math.ceil(fs*1.25);
+  g.font=font; g.textBaseline='middle';
+  const [r,gg,b]=WM_COLORS[extras.wm.color]||WM_COLORS.grey; g.fillStyle=`rgb(${r*255|0},${gg*255|0},${b*255|0})`;
+  g.fillText(extras.wm.text, 20, c.height/2);
+  const out={url:c.toDataURL('image/png'), w:c.width, h:c.height, img:new Image()}; out.img.src=out.url;
+  wmCache.set(key,out); return out;
+}
+function wmGeometry(VW, VH, ar){ // returns visual angle (deg, ccw) and size in points
+  const theta = extras.wm.layout==='diag' ? Math.atan2(VH,VW)*180/Math.PI : 0;
+  const span = extras.wm.layout==='diag' ? Math.hypot(VW,VH)*0.72 : VW*0.8;
+  let w=span, h=w*ar; const maxH=Math.min(VW,VH)*0.2; if(h>maxH){ h=maxH; w=h/ar; }
+  return {theta, w, h};
+}
+async function wmReady(){ const wm=wmImage(); if(!wm.img.complete) await new Promise(r=>{wm.img.onload=wm.img.onerror=r;}); return wm; }
+function drawExtrasOn(ctx, p, W, H, i, total){
+  const [VW,VH]=visDims(p), k=W/VW;
+  if(wantsWm(i)){
+    const wm=wmImage(); if(wm.img.complete && wm.img.naturalWidth){
+      const g=wmGeometry(VW,VH,wm.h/wm.w);
+      ctx.save(); ctx.globalAlpha=extras.wm.opacity/100; ctx.translate(W/2,H/2); ctx.rotate(-g.theta*Math.PI/180);
+      ctx.drawImage(wm.img,-g.w*k/2,-g.h*k/2,g.w*k,g.h*k); ctx.restore();
+    }
+  }
+  if(wantsNum(i)){
+    const txt=numLabel(i,total), size=extras.num.size;
+    ctx.save(); ctx.font=(size*k)+'px Helvetica, Arial, sans-serif'; ctx.fillStyle='#333';
+    const tw=ctx.measureText(txt).width/k; const [x,yb]=numSpot(VW,VH,tw,size);
+    ctx.fillText(txt, x*k, yb*k); ctx.restore();
+  }
+}
+function extrasActive(){ return extras.num.on || (extras.wm.on && extras.wm.text.trim()); }
+
+// settings dialog
+function fillExUI(){
+  $('#numOn').checked=extras.num.on; $('#numPos').value=extras.num.pos; $('#numFmt').value=extras.num.fmt;
+  $('#numSize').value=String(extras.num.size); $('#numStart').value=extras.num.start; $('#numSkip').checked=extras.num.skip;
+  $('#wmOn').checked=extras.wm.on; $('#wmText').value=extras.wm.text; $('#wmLayout').value=extras.wm.layout;
+  $('#wmColor').value=extras.wm.color; $('#wmOpacity').value=extras.wm.opacity; $('#wmFirst').checked=extras.wm.first;
+  const ch=$('#wmPresets'); ch.innerHTML='';
+  (WM_PRESETS[lang]||WM_PRESETS.en).forEach(w=>{ const b=document.createElement('button'); b.type='button'; b.textContent=w; ch.appendChild(b); });
+  $('#numOpts').classList.toggle('off',!extras.num.on); $('#wmOpts').classList.toggle('off',!extras.wm.on);
+}
+let exTimer=null;
+function readExUI(){
+  extras.num={on:$('#numOn').checked, pos:$('#numPos').value, fmt:$('#numFmt').value, size:+$('#numSize').value,
+    start:Math.max(0,parseInt($('#numStart').value,10)||0), skip:$('#numSkip').checked};
+  extras.wm={on:$('#wmOn').checked, text:$('#wmText').value.slice(0,40), layout:$('#wmLayout').value, color:$('#wmColor').value,
+    opacity:+$('#wmOpacity').value, first:$('#wmFirst').checked};
+  if(extras.wm.on && !extras.wm.text.trim()){ extras.wm.text=(WM_PRESETS[lang]||WM_PRESETS.en)[0]; $('#wmText').value=extras.wm.text; }
+  $('#numOpts').classList.toggle('off',!extras.num.on); $('#wmOpts').classList.toggle('off',!extras.wm.on);
+  store.set('pdfe_extras', JSON.stringify(extras));
+  clearTimeout(exTimer); exTimer=setTimeout(()=>{ extrasVer++; renderGrid(); }, 250);
+}
+function exEvent(e){
+  if(!e.target.closest('.dbody')) return;
+  if(e.target.closest('#numOpts')) $('#numOn').checked=true;   // touching an option turns that feature on
+  if(e.target.closest('#wmOpts')) $('#wmOn').checked=true;
+  readExUI();
+}
+$('#exModal').addEventListener('input', exEvent);
+$('#exModal').addEventListener('change', exEvent);
+$('#wmPresets').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; $('#wmText').value=b.textContent; $('#wmOn').checked=true; readExUI(); });
+$('#exBtn').addEventListener('click', ()=>{ fillExUI(); openModal('#exModal'); });
+
+/* ---------- thumbnails ---------- */
+let renderChain = Promise.resolve();
+const totalRot = p => ((p.baseRot + p.rot) % 360 + 360) % 360;
+const thumbKey = p => p.id+':'+totalRot(p)+':'+(p.sigVer||0)+':'+extrasVer+':'+(extrasActive() ? pages.indexOf(p)+'/'+pages.length : '');
+function queueThumb(p, canvas){
+  canvas.dataset.want = thumbKey(p);
+  renderChain = renderChain.then(async ()=>{
+    if(!canvas.isConnected || canvas.dataset.want !== thumbKey(p) || canvas.dataset.have === canvas.dataset.want) return;
+    try{
+      const box = isTouch && innerWidth<640 ? 130 : 170;
+      await renderPageTo(p, canvas, box, box);
+      canvas.dataset.have = thumbKey(p);
+      const ld = canvas.parentElement.querySelector('.loading'); if(ld) ld.remove();
+    }catch(e){ console.warn(e); }
+  });
+}
+
+/* ---------- undo history ---------- */
+const hist = [];
+const snap = () => pages.map(p=>({...p, sigs:p.sigs.map(s=>({...s, box:{...s.box}}))}));
+function pushHist(){ hist.push(snap()); if(hist.length>60) hist.shift(); }
+function undo(){
+  if(!hist.length) return;
+  pages = hist.pop(); renderGrid(); if($('#pv').classList.contains('show')) renderPreview();
+  toast(t('undone'));
+}
+
+/* ---------- grid ---------- */
+const grid = $('#grid');
+const cards = new Map();
+function makeCard(p){
+  const el = document.createElement('div'); el.className='card'; el.dataset.id=p.id;
+  el.innerHTML = '<div class="thumb"><span class="loading">…</span><canvas></canvas><button class="zoom" type="button" data-a="zoom">⤢</button></div><div class="check">✓</div><span class="sigbadge">✍</span>'+
+    '<div class="meta"><span class="num"></span><span class="fname"></span></div>'+
+    '<div class="acts"><button type="button" data-a="rot">↻</button><button type="button" data-a="sign">✍</button><button type="button" data-a="del">✕</button></div>';
+  return el;
+}
+function renderGrid(){
+  const alive = new Set(pages.map(p=>p.id));
+  for(const [id,el] of cards) if(!alive.has(id)){ el.remove(); cards.delete(id); }
+  pages.forEach((p,i)=>{
+    let el = cards.get(p.id);
+    if(!el){ el = makeCard(p); cards.set(p.id,el); }
+    if(grid.children[i] !== el) grid.insertBefore(el, grid.children[i] || null);
+    el.classList.toggle('sel', p.sel);
+    el.classList.toggle('hassig', p.sigs.length>0);
+    el.querySelector('.sigbadge').textContent = '✍ '+p.sigs.length;
+    el.querySelector('.num').textContent = i+1;
+    const fn = el.querySelector('.fname'); fn.textContent = sources[p.src].name; fn.title = sources[p.src].name;
+    queueThumb(p, el.querySelector('canvas'));
+  });
+  refreshGridLabels(); updateBars();
+}
+function refreshGridLabels(){
+  for(const el of cards.values()){
+    el.querySelector('[data-a=rot]').title = t('rotate');
+    el.querySelector('[data-a=sign]').title = t('sign');
+    el.querySelector('[data-a=del]').title = t('remove');
+  }
+}
+function updateBars(){
+  const n = pages.length, s = pages.filter(p=>p.sel).length;
+  $('#empty').hidden = n>0; $('#reorderHint').hidden = n<2; $('#clearBtn').hidden = n===0;
+  $('#saveBtn').disabled = n===0; $('#splitBtn').disabled = n<2;
+  $('#undoBtn').disabled = hist.length===0;
+  $('#selbar').classList.toggle('show', s>0);
+  $('#selCount').textContent = t('selected',{n:s});
+  $('#info').textContent = n ? t('pagesInfo',{n, f:new Set(pages.map(p=>p.src)).size}) + (extras.num.on?'  '+t('infoNum'):'') + (extras.wm.on&&extras.wm.text.trim()?'  '+t('infoWm'):'') : '';
+  $('#exBtn').classList.toggle('active', extrasActive());
+}
+const pageById = id => pages.find(p=>p.id===+id);
+function deletePages(list){
+  if(!list.length) return;
+  pushHist(); const set=new Set(list); pages=pages.filter(p=>!set.has(p)); renderGrid();
+  toast(t('pagesDeleted',{n:list.length}), false, {label:t('undo'), fn:undo});
+}
+grid.addEventListener('click',e=>{
+  const card = e.target.closest('.card'); if(!card) return;
+  const p = pageById(card.dataset.id); if(!p) return;
+  const a = e.target.closest('[data-a]');
+  if(a){
+    if(a.dataset.a==='rot'){ pushHist(); p.rot=(p.rot+90)%360; renderGrid(); }
+    else if(a.dataset.a==='del'){ deletePages([p]); }
+    else if(a.dataset.a==='sign'){ startPlace(p); }
+    else if(a.dataset.a==='zoom'){ openPreview(p); }
+    return;
+  }
+  if(e.target.closest('.thumb')){
+    if(e.shiftKey && lastClicked){
+      const a1=pages.indexOf(lastClicked), b1=pages.indexOf(p);
+      if(a1>=0){ const [lo,hi]=a1<b1?[a1,b1]:[b1,a1]; for(let i=lo;i<=hi;i++) pages[i].sel=true; }
+    } else p.sel=!p.sel;
+    lastClicked=p; renderGrid();
+  }
+});
+Sortable.create(grid,{animation:150, delay:220, delayOnTouchOnly:true, touchStartThreshold:6, filter:'.acts, .zoom', preventOnFilter:false,
+  ghostClass:'sortable-ghost', chosenClass:'sortable-chosen',
+  onEnd(ev){ if(ev.oldIndex===ev.newIndex) return; pushHist(); const order=[...grid.children].map(el=>+el.dataset.id); pages.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)); renderGrid(); }});
+
+$('#selbar').addEventListener('click',e=>{
+  const b=e.target.closest('[data-sel]'); if(!b) return;
+  const sel = pages.filter(p=>p.sel);
+  switch(b.dataset.sel){
+    case 'all': pages.forEach(p=>p.sel=true); break;
+    case 'none': pages.forEach(p=>p.sel=false); break;
+    case 'rotL': pushHist(); sel.forEach(p=>p.rot=(p.rot+270)%360); break;
+    case 'rotR': pushHist(); sel.forEach(p=>p.rot=(p.rot+90)%360); break;
+    case 'del': return deletePages(sel);
+    case 'extract': return saveFlow('selected');
+  }
+  renderGrid();
+});
+$('#undoBtn').addEventListener('click', undo);
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey) && !e.shiftKey && e.key.toLowerCase()==='z' && !document.querySelector('.modal.show') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ e.preventDefault(); undo(); }
+});
+let clearArmed=null;
+$('#clearBtn').addEventListener('click',()=>{
+  const lbl=$('#clearBtn [data-t]');
+  if(!clearArmed){ lbl.textContent=t('sure'); $('#clearBtn').classList.add('warn'); clearArmed=setTimeout(()=>{clearArmed=null; lbl.textContent=t('startOver'); $('#clearBtn').classList.remove('warn');},3000); return; }
+  clearTimeout(clearArmed); clearArmed=null; lbl.textContent=t('startOver'); $('#clearBtn').classList.remove('warn');
+  pushHist(); pages=[]; renderGrid();
+});
+
+/* ---------- large preview ---------- */
+let pvIdx=0, pvToken=0;
+function openPreview(p){ pvIdx=pages.indexOf(p); $('#pv').classList.add('show'); renderPreview(); }
+function closePreview(){ $('#pv').classList.remove('show'); }
+async function renderPreview(){
+  const p = pages[pvIdx]; if(!p){ closePreview(); return; }
+  const tok = ++pvToken;
+  $('#pvTitle').textContent = t('pageOf',{n:pvIdx+1, m:pages.length});
+  $('#pvFile').textContent = sources[p.src].name;
+  $('#pvPrev').disabled = pvIdx===0; $('#pvNext').disabled = pvIdx>=pages.length-1;
+  const body=$('#pvBody'), cv=$('#pvCanvas');
+  const tmp=document.createElement('canvas');
+  const fitW = body.clientWidth-24, fitH = isTouch ? 1e6 : body.clientHeight-24;
+  const r = await renderPageTo(p, tmp, fitW, fitH, 1.5);
+  if(tok!==pvToken) return;
+  cv.width=tmp.width; cv.height=tmp.height; cv.getContext('2d').drawImage(tmp,0,0);
+  cv.style.width=r.cssW+'px'; cv.style.height=r.cssH+'px'; body.scrollTop=0;
+}
+function pvGo(d){ const n=pvIdx+d; if(n>=0 && n<pages.length){ pvIdx=n; renderPreview(); } }
+$('#pvPrev').addEventListener('click',()=>pvGo(-1));
+$('#pvNext').addEventListener('click',()=>pvGo(1));
+$('#pvClose').addEventListener('click',closePreview);
+$('#pvRot').addEventListener('click',()=>{ const p=pages[pvIdx]; if(!p) return; pushHist(); p.rot=(p.rot+90)%360; renderGrid(); renderPreview(); });
+$('#pvSign').addEventListener('click',()=>{ const p=pages[pvIdx]; if(p) startPlace(p); });
+document.addEventListener('keydown',e=>{
+  if(!$('#pv').classList.contains('show') || document.querySelector('.modal.show')) return;
+  if(e.key==='ArrowLeft') pvGo(-1); else if(e.key==='ArrowRight') pvGo(1); else if(e.key==='Escape') closePreview();
+});
+(function swipe(){
+  let sx=null, sy=null;
+  const b=$('#pvBody');
+  b.addEventListener('touchstart',e=>{ if(e.touches.length===1){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; } else sx=null; },{passive:true});
+  b.addEventListener('touchend',e=>{
+    if(sx===null) return; const t0=e.changedTouches[0]; const dx=t0.clientX-sx, dy=t0.clientY-sy; sx=null;
+    if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.5 && (window.visualViewport? visualViewport.scale<=1.05 : true)) pvGo(dx<0?1:-1);
+  },{passive:true});
+})();
+
+/* ---------- building PDFs ---------- */
+function mapPoint(u,v,r,W,H,x0,y0){
+  switch(r){
+    case 90:  return [x0+v*W, y0+u*H];
+    case 180: return [x0+(1-u)*W, y0+v*H];
+    case 270: return [x0+(1-v)*W, y0+(1-u)*H];
+    default:  return [x0+u*W, y0+(1-v)*H];
+  }
+}
+async function libFor(s, flatten){
+  if(flatten && s.hasForm){
+    if(!s.libFlat){
+      const d = await PDFDocument.load(s.bytes,{ignoreEncryption:true, updateMetadata:false});
+      try{ d.getForm().flatten(); s.libFlat=d; }catch(e){ console.warn('flatten failed', e); s.libFlat = s.lib; }
+    }
+    return s.libFlat;
+  }
+  if(!s.lib) s.lib = await PDFDocument.load(s.bytes,{ignoreEncryption:true, updateMetadata:false});
+  return s.lib;
+}
+async function buildPdf(list, opts={}){
+  const flatten = opts.flatten !== false;
+  const out = await PDFDocument.create();
+  out.setProducer('PDF Eszköz'); out.setCreator('PDF Eszköz');
+  const embedded = new Map();
+  const useEx = opts.extras !== false && extrasActive();
+  const helv = useEx && extras.num.on ? await out.embedFont(PDFLib.StandardFonts.Helvetica) : null;
+  let wmImg = null, wmMeta = null;
+  if(useEx && extras.wm.on && extras.wm.text.trim()){ wmMeta = await wmReady(); wmImg = await out.embedPng(b64ToBytes(wmMeta.url)); }
+  const bySrc = new Map();
+  list.forEach((p,i)=>{ if(!bySrc.has(p.src)) bySrc.set(p.src,[]); bySrc.get(p.src).push(i); });
+  const copied = new Array(list.length);
+  for(const [src, idxs] of bySrc){
+    const lib = await libFor(sources[src], flatten);
+    const cps = await out.copyPages(lib, idxs.map(i=>list[i].idx));
+    idxs.forEach((i,k)=>copied[i]=cps[k]);
+  }
+  for(let i=0;i<list.length;i++){
+    const p=list[i], cp=copied[i];
+    out.addPage(cp);
+    cp.setRotation(degrees(totalRot(p)));
+    const doNum = useEx && wantsNum(i), doWm = useEx && wmImg && wantsWm(i);
+    if(p.sigs.length || doNum || doWm){
+      const ctx = out.context;
+      cp.node.wrapContentStreams(ctx.getPushGraphicsStateContentStream(), ctx.getPopGraphicsStateContentStream());
+    }
+    {
+      const [vx0,vy0,vx1,vy1] = p.view; const PW=vx1-vx0, PH=vy1-vy0;
+      const R = totalRot(p), VW = R%180 ? PH : PW, VH = R%180 ? PW : PH;
+      if(doWm){
+        const g = wmGeometry(VW, VH, wmMeta.h/wmMeta.w), phi = (g.theta + R)*Math.PI/180;
+        const cx = vx0+PW/2, cy = vy0+PH/2;
+        const x = cx - (g.w/2*Math.cos(phi) - g.h/2*Math.sin(phi)), y = cy - (g.w/2*Math.sin(phi) + g.h/2*Math.cos(phi));
+        cp.drawImage(wmImg,{x, y, width:g.w, height:g.h, rotate:degrees(g.theta+R), opacity:extras.wm.opacity/100});
+      }
+      if(doNum){
+        const txt = numLabel(i, list.length), size = extras.num.size, tw = helv.widthOfTextAtSize(txt, size);
+        const [ux, yb] = numSpot(VW, VH, tw, size);
+        const [x, y] = mapPoint(ux/VW, yb/VH, R, PW, PH, vx0, vy0);
+        cp.drawText(txt,{x, y, size, font:helv, color:PDFLib.rgb(0.2,0.2,0.2), rotate:degrees(R)});
+      }
+      for(const s of p.sigs){
+        let img = embedded.get(s.url);
+        if(!img){ img = await out.embedPng(b64ToBytes(s.url)); embedded.set(s.url,img); }
+        const r=s.r, b=s.box, VW = r%180 ? PH : PW, VH = r%180 ? PW : PH;
+        const [x,y] = mapPoint(b.nx, b.ny+b.nh, r, PW, PH, vx0, vy0);
+        cp.drawImage(img,{x, y, width:b.nw*VW, height:b.nh*VH, rotate:degrees(r)});
+      }
+    }
+  }
+  return await out.save({useObjectStreams:true});
+}
+
+/* ---------- saving ---------- */
+const idb = {
+  open(){ return new Promise((res,rej)=>{ const r=indexedDB.open('pdf-eszkoz',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); },
+  async get(k){ try{ const db=await this.open(); return await new Promise(res=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(null); }); }catch(e){ return null; } },
+  async set(k,v){ try{ const db=await this.open(); db.transaction('kv','readwrite').objectStore('kv').put(v,k); }catch(e){} },
+  async del(k){ try{ const db=await this.open(); db.transaction('kv','readwrite').objectStore('kv').delete(k); }catch(e){} }
+};
+function updateFolderUI(){
+  if(!canPickDir) return;
+  $('#folderBtn').hidden=false;
+  $('#folderName').textContent = dirHandle ? dirHandle.name : t('folderSet');
+  $('#folderBtn').title = t('folderSet');
+}
+if(canPickDir){
+  idb.get('dir').then(h=>{ if(h){ dirHandle=h; updateFolderUI(); } });
+  $('#folderBtn').addEventListener('click', async ()=>{
+    try{ const h = await window.showDirectoryPicker({id:'pdf-eszkoz', mode:'readwrite'}); dirHandle=h; idb.set('dir',h); updateFolderUI(); }
+    catch(e){ /* cancelled */ }
+  });
+}
+async function ensureDirPerm(){
+  if(!dirHandle) return false;
+  try{
+    const o={mode:'readwrite'};
+    if(await dirHandle.queryPermission(o)==='granted') return true;
+    return (await dirHandle.requestPermission(o))==='granted';
+  }catch(e){ return false; }
+}
+function downloadBlob(blob, name){
+  const a=document.createElement('a'); const url=URL.createObjectURL(blob);
+  a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 60000);
+}
+async function writeToDir(files){
+  for(const f of files){
+    const fh = await dirHandle.getFileHandle(f.name,{create:true});
+    const w = await fh.createWritable(); await w.write(f.blob); await w.close();
+  }
+}
+let readyFile=null;
+async function deliver(files, useDir){
+  if(useDir){
+    try{ await writeToDir(files); toast(files.length===1 ? t('saved',{f:dirHandle.name+'/'+files[0].name}) : t('savedN',{n:files.length,f:dirHandle.name})); return; }
+    catch(e){ console.warn(e); toast(t('permDenied'),true); }
+  }
+  if(isTouch){
+    readyFile = files[0];
+    $('#readyName').textContent = readyFile.name;
+    const shareable = !!(navigator.canShare && navigator.canShare({files:[new File([readyFile.blob], readyFile.name, {type:readyFile.blob.type})]}));
+    $('#readyShare').hidden = !shareable;
+    openModal('#readyModal');
+    return;
+  }
+  for(const f of files){ downloadBlob(f.blob, f.name); await new Promise(r=>setTimeout(r,250)); }
+  toast(files.length===1 ? t('saved',{f:files[0].name}) : t('savedN',{n:files.length,f:t('folderNone')}));
+}
+$('#readyShare').addEventListener('click', async ()=>{
+  if(!readyFile) return;
+  try{ await navigator.share({files:[new File([readyFile.blob], readyFile.name, {type:readyFile.blob.type})], title:readyFile.name}); closeModal('#readyModal'); }
+  catch(e){ if(e && e.name!=='AbortError') toast(t('shareFail'),true); }
+});
+$('#readyDl').addEventListener('click', ()=>{ if(readyFile){ downloadBlob(readyFile.blob, readyFile.name); closeModal('#readyModal'); } });
+
+function defaultBase(list){
+  const srcs = [...new Set(list.map(p=>p.src))];
+  return { base: baseOf(sources[srcs[0]].name), multi: srcs.length>1 };
+}
+let pendingSave=null;
+function saveFlow(kind){
+  let list = kind==='selected' ? pages.filter(p=>p.sel) : pages.slice();
+  if(!list.length){ toast(t('noSel'),true); return; }
+  const {base, multi} = defaultBase(list);
+  let name;
+  if(kind==='selected'){ name = base+'_'+rangesText(list.map(p=>pages.indexOf(p)+1)); }
+  else name = base+'_'+(multi?t('sfxMerged'):t('sfxEdited'))+'_'+today();
+  $('#saveTitle').textContent = kind==='selected' ? t('saveSelected') : t('saveAll');
+  $('#saveName').value = name+'.pdf';
+  $('#saveWhere').textContent = canPickDir && dirHandle ? t('saveTo',{f:dirHandle.name}) : (isTouch ? '' : t('saveToDl'));
+  pendingSave = list;
+  const hasForm = list.some(p=>sources[p.src].hasForm);
+  $('#flatRow').hidden = !hasForm; $('#flatHint').hidden = !hasForm; $('#flatChk').checked = true;
+  openModal('#saveModal');
+  setTimeout(()=>{ const i=$('#saveName'); i.focus(); i.setSelectionRange(0, i.value.length-4); }, 50);
+}
+$('#saveBtn').addEventListener('click',()=>saveFlow('all'));
+$('#saveName').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#saveGo').click(); });
+$('#saveGo').addEventListener('click', async ()=>{
+  if(!pendingSave) return;
+  let name = cleanName($('#saveName').value); if(!/\.pdf$/i.test(name)) name+='.pdf';
+  const useDir = canPickDir && dirHandle ? await ensureDirPerm() : false;
+  closeModal('#saveModal'); busy(true);
+  try{
+    const bytes = await buildPdf(pendingSave, {flatten: $('#flatChk').checked});
+    busy(false);
+    await deliver([{name, blob:new Blob([bytes],{type:'application/pdf'})}], useDir);
+  }catch(e){ console.error(e); busy(false); toast(String(e && e.message || e), true); }
+});
+
+/* ---------- split ---------- */
+function parseParts(){
+  const mode = document.querySelector('input[name=sm]:checked').value, n = pages.length;
+  if(mode==='each') return pages.map((p,i)=>[i]);
+  if(mode==='n'){ const k=Math.max(1,parseInt($('#nIn').value,10)||1); const parts=[]; for(let i=0;i<n;i+=k) parts.push([...Array(Math.min(k,n-i)).keys()].map(j=>i+j)); return parts; }
+  const raw = $('#rangesIn').value.split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+  if(!raw.length) throw new Error(t('badRange',{r:'–'}));
+  return raw.map(r=>{
+    const m = r.match(/^(\d+)\s*(?:[-–]\s*(\d+))?$/);
+    if(!m) throw new Error(t('badRange',{r}));
+    const a=+m[1], b=m[2]?+m[2]:a;
+    if(a<1||b<1||a>n||b>n) throw new Error(t('badRange',{r}));
+    const out=[]; if(a<=b) for(let i=a;i<=b;i++) out.push(i-1); else for(let i=a;i>=b;i--) out.push(i-1);
+    return out;
+  });
+}
+function updateSplitPreview(){
+  try{ const parts=parseParts(); $('#splitPreview').textContent=t('willCreate',{n:parts.length}); $('#splitPreview').style.color=''; $('#splitGo').disabled=false; }
+  catch(e){ $('#splitPreview').textContent=e.message; $('#splitPreview').style.color='var(--red)'; $('#splitGo').disabled=true; }
+}
+$('#splitModal').addEventListener('input', updateSplitPreview);
+$('#rangesIn').addEventListener('focus',()=>{ document.querySelector('input[name=sm][value=ranges]').checked=true; updateSplitPreview(); });
+$('#nIn').addEventListener('focus',()=>{ document.querySelector('input[name=sm][value=n]').checked=true; updateSplitPreview(); });
+$('#splitBtn').addEventListener('click',()=>{
+  const sepOk = canPickDir && !!dirHandle;
+  $('#sepRow').hidden = !sepOk; if(!sepOk) document.querySelector('input[name=so][value=zip]').checked=true;
+  updateSplitPreview(); openModal('#splitModal');
+});
+$('#splitGo').addEventListener('click', async ()=>{
+  let parts; try{ parts=parseParts(); }catch(e){ toast(e.message,true); return; }
+  const asSep = document.querySelector('input[name=so]:checked').value==='sep' && canPickDir && dirHandle;
+  const useDir = canPickDir && dirHandle ? await ensureDirPerm() : false;
+  closeModal('#splitModal'); busy(true);
+  try{
+    const {base} = defaultBase(pages);
+    const files=[]; const used=new Set();
+    for(const part of parts){
+      const list = part.map(i=>pages[i]);
+      const nums = part.map(i=>i+1);
+      let nm = base+'_'+(nums.length===1?nums[0]:(nums[0]+'-'+nums[nums.length-1]));
+      let k=2, final=nm; while(used.has(final)) final=nm+'_'+(k++); used.add(final);
+      files.push({name:final+'.pdf', bytes: await buildPdf(list)});
+    }
+    let out;
+    if(asSep && useDir) out = files.map(f=>({name:f.name, blob:new Blob([f.bytes],{type:'application/pdf'})}));
+    else {
+      const z={}; files.forEach(f=>z[f.name]=[f.bytes,{level:0}]);
+      const zip = fflate.zipSync(z);
+      out=[{name: base+'_'+t('sfxSplit')+'_'+today()+'.zip', blob:new Blob([zip],{type:'application/zip'})}];
+    }
+    busy(false);
+    await deliver(out, useDir);
+  }catch(e){ console.error(e); busy(false); toast(String(e && e.message || e), true); }
+});
+
+/* ---------- signatures ---------- */
+const REM_KEY='pdfe_remember', SIG_KEY='pdfe_sigs';
+function loadSigs(){
+  if(store.get(REM_KEY)==='1'){ try{ sigs = JSON.parse(store.get(SIG_KEY)||'[]'); }catch(e){ sigs=[]; } }
+  activeSig = sigs[0] ? sigs[0].id : null;
+}
+function persistSigs(){
+  if(store.get(REM_KEY)==='1'){ if(!store.set(SIG_KEY, JSON.stringify(sigs))) toast('Storage full',true); }
+}
+function trimCanvas(c){
+  const g=c.getContext('2d',{willReadFrequently:true}); const {width:w,height:h}=c; const d=g.getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ if(d[(y*w+x)*4+3]>8){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } }
+  if(x1<0) return null;
+  const pad=4; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+  const o=document.createElement('canvas'); o.width=x1-x0+1; o.height=y1-y0+1;
+  o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  return o;
+}
+function addSig(canvas){
+  const c = trimCanvas(canvas); if(!c) return;
+  const s = {id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), url:c.toDataURL('image/png'), w:c.width, h:c.height};
+  sigs.push(s); activeSig=s.id; persistSigs(); renderSigList();
+}
+function renderSigList(){
+  const el=$('#sigList'); el.innerHTML='';
+  sigs.forEach(s=>{
+    const d=document.createElement('div'); d.className='sigitem'+(s.id===activeSig?' on':''); d.dataset.id=s.id;
+    d.innerHTML='<img alt=""><button class="del" type="button" aria-label="x">×</button>'; d.querySelector('img').src=s.url;
+    el.appendChild(d);
+  });
+  $('#noSigs').hidden = sigs.length>0;
+  $('#remember').checked = store.get(REM_KEY)==='1';
+}
+$('#sigList').addEventListener('click',e=>{
+  const it=e.target.closest('.sigitem'); if(!it) return;
+  if(e.target.closest('.del')){ sigs=sigs.filter(s=>s.id!==it.dataset.id); if(activeSig===it.dataset.id) activeSig=sigs[0]?sigs[0].id:null; persistSigs(); }
+  else activeSig=it.dataset.id;
+  renderSigList();
+});
+$('#remember').addEventListener('change',e=>{
+  if(e.target.checked){ store.set(REM_KEY,'1'); persistSigs(); }
+  else { store.del(REM_KEY); store.del(SIG_KEY); }
+});
+$('#forgetBtn').addEventListener('click',()=>{ store.del(REM_KEY); store.del(SIG_KEY); sigs=[]; activeSig=null; renderSigList(); toast(t('forgotten')); });
+document.querySelectorAll('#sigModal .tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#sigModal .tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#tabDraw').hidden = b.dataset.tab!=='draw'; $('#tabUpload').hidden = b.dataset.tab!=='upload';
+  if(b.dataset.tab==='draw') sizePad();
+}));
+// drawing pad
+const pad=$('#pad'); let pctx, drawing=false, last=null, padDirty=false;
+function sizePad(){
+  const r=pad.getBoundingClientRect(); if(!r.width) return;
+  const dpr=Math.min(3,devicePixelRatio||1);
+  pad.width=Math.round(r.width*dpr); pad.height=Math.round(r.height*dpr);
+  pctx=pad.getContext('2d'); pctx.lineCap='round'; pctx.lineJoin='round'; pctx.strokeStyle='#0b1f4d'; pctx.lineWidth=2.6*dpr; padDirty=false;
+}
+const padPos = e => { const r=pad.getBoundingClientRect(); return [(e.clientX-r.left)*pad.width/r.width,(e.clientY-r.top)*pad.height/r.height]; };
+pad.addEventListener('pointerdown',e=>{ if(!pctx) sizePad(); drawing=true; last=padPos(e); pad.setPointerCapture(e.pointerId); pctx.beginPath(); pctx.arc(last[0],last[1],pctx.lineWidth/2,0,Math.PI*2); pctx.fillStyle=pctx.strokeStyle; pctx.fill(); padDirty=true; });
+pad.addEventListener('pointermove',e=>{ if(!drawing) return; const p=padPos(e); pctx.beginPath(); pctx.moveTo(last[0],last[1]); pctx.lineTo(p[0],p[1]); pctx.stroke(); last=p; });
+['pointerup','pointercancel'].forEach(ev=>pad.addEventListener(ev,()=>drawing=false));
+$('#padClear').addEventListener('click',sizePad);
+$('#padAdd').addEventListener('click',()=>{ if(padDirty){ addSig(pad); sizePad(); } });
+$('#sigFile').addEventListener('change', async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{
+    const img=await loadImageFile(f); const MAX=1200; const k=Math.min(1,MAX/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas'); c.width=Math.round(img.naturalWidth*k); c.height=Math.round(img.naturalHeight*k);
+    const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(img,0,0,c.width,c.height);
+    if($('#rmBg').checked){
+      const id=g.getImageData(0,0,c.width,c.height), d=id.data;
+      for(let i=0;i<d.length;i+=4){
+        const r=d[i],gg=d[i+1],b=d[i+2]; const mx=Math.max(r,gg,b), mn=Math.min(r,gg,b);
+        const light = (r*0.299+gg*0.587+b*0.114); const sat = mx-mn;
+        if(sat<40){ if(light>225) d[i+3]=0; else if(light>170) d[i+3]=Math.min(d[i+3], Math.round(255*(225-light)/55)); }
+      }
+      g.putImageData(id,0,0);
+    }
+    addSig(c);
+  }catch(err){ toast(t('readErr',{f:f.name}),true); }
+});
+$('#sigMgrBtn').addEventListener('click',()=>{ renderSigList(); openModal('#sigModal'); requestAnimationFrame(sizePad); });
+
+// signature editor for one page
+let edPage=null, edSigs=[], edSel=-1, edR=0, edDims=null;
+async function startPlace(p){
+  if(!sigs.length){ toast(t('needSig')); renderSigList(); openModal('#sigModal'); requestAnimationFrame(sizePad); return; }
+  if(!activeSig || !sigs.find(s=>s.id===activeSig)) activeSig=sigs[0].id;
+  edPage=p; edR=totalRot(p); edSigs=p.sigs.map(s=>({...s, box:{...s.box}})); edSel=edSigs.length-1;
+  const [x0,y0,x1,y1]=p.view; edDims={PW:x1-x0, PH:y1-y0};
+  $('#placeTitle').textContent=t('placeTitle',{n:pages.indexOf(p)+1});
+  document.querySelectorAll('#stage .sigitem2').forEach(x=>x.remove());
+  openModal('#placeModal');
+  renderPlaceSigs();
+  const cv=$('#stageCanvas');
+  const pg=await sources[p.src].doc.getPage(p.idx+1);
+  const v1=pg.getViewport({scale:1,rotation:edR});
+  const maxW=Math.min(860, innerWidth-60), maxH=innerHeight*0.6;
+  const cssScale=Math.min(maxW/v1.width, maxH/v1.height);
+  const dpr=Math.min(2,devicePixelRatio||1);
+  const vp=pg.getViewport({scale:cssScale*dpr,rotation:edR});
+  cv.width=Math.ceil(vp.width); cv.height=Math.ceil(vp.height);
+  cv.style.width=(vp.width/dpr)+'px'; cv.style.height=(vp.height/dpr)+'px';
+  await pg.render({canvasContext:cv.getContext('2d'), canvas:cv, viewport:vp}).promise;
+  if(!edSigs.length) addToPage(); else { layoutEd(); syncSlider(); }
+}
+const vdims = r => r%180 ? [edDims.PH, edDims.PW] : [edDims.PW, edDims.PH];
+function clampBox(s){
+  const b=s.box; const [VW,VH]=vdims(s.r);
+  b.nh = b.nw*VW*s.ar/VH;
+  if(b.nh>1){ b.nh=1; b.nw=VH/(VW*s.ar); }
+  b.nx=Math.min(Math.max(0,b.nx),1-b.nw); b.ny=Math.min(Math.max(0,b.ny),1-b.nh);
+}
+function addToPage(){
+  const sg=sigs.find(x=>x.id===activeSig); if(!sg) return;
+  const s={url:sg.url, ar:sg.h/sg.w, r:edR, box:{nx:0.6, ny:0.8, nw:0.25, nh:0}};
+  clampBox(s); s.box.ny=Math.max(0, 0.93-s.box.nh); clampBox(s);
+  edSigs.push(s); edSel=edSigs.length-1; layoutEd(); syncSlider();
+}
+function syncSlider(){ const s=edSigs[edSel]; $('#sigSize').disabled=!s; if(s) $('#sigSize').value=Math.round(s.box.nw*100); }
+function placeEl(el, s){
+  const cv=$('#stageCanvas'), W=cv.clientWidth, H=cv.clientHeight;
+  const b=boxAt(s.box, s.r, edR), d=((edR-s.r)%360+360)%360;
+  const bw=b.nw*W, bh=b.nh*H;
+  Object.assign(el.style,{left:b.nx*W+'px', top:b.ny*H+'px', width:bw+'px', height:bh+'px'});
+  const im=el.querySelector('img');
+  Object.assign(im.style,{width:(d%180?bh:bw)+'px', height:(d%180?bw:bh)+'px', transform:'translate(-50%,-50%) rotate('+d+'deg)'});
+}
+function layoutEd(){
+  const st=$('#stage'); st.querySelectorAll('.sigitem2').forEach(x=>x.remove());
+  edSigs.forEach((s,i)=>{
+    const el=document.createElement('div'); el.className='sigitem2'+(i===edSel?' on':'');
+    el.innerHTML='<img alt=""><button class="rm" type="button" aria-label="x">×</button>'; el.querySelector('img').src=s.url;
+    st.appendChild(el); placeEl(el,s);
+    el.querySelector('.rm').addEventListener('pointerdown',e=>{ e.stopPropagation(); e.preventDefault(); edSigs.splice(i,1); edSel=Math.min(i,edSigs.length-1); layoutEd(); syncSlider(); });
+    let start=null;
+    el.addEventListener('pointerdown',e=>{
+      if(e.target.closest('.rm')) return;
+      e.preventDefault(); e.stopPropagation();
+      if(edSel!==i){ edSel=i; st.querySelectorAll('.sigitem2').forEach((x,k)=>x.classList.toggle('on',k===i)); syncSlider(); }
+      el.setPointerCapture(e.pointerId);
+      const b=boxAt(s.box,s.r,edR); start={x:e.clientX,y:e.clientY,b};
+      el.style.cursor='grabbing';
+    });
+    el.addEventListener('pointermove',e=>{
+      if(!start) return; const cv=$('#stageCanvas'), W=cv.clientWidth, H=cv.clientHeight;
+      const nb={...start.b}; nb.nx=Math.min(Math.max(0,start.b.nx+(e.clientX-start.x)/W),1-nb.nw); nb.ny=Math.min(Math.max(0,start.b.ny+(e.clientY-start.y)/H),1-nb.nh);
+      s.box=boxAt(nb, edR, s.r); placeEl(el,s);
+    });
+    ['pointerup','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>{ start=null; el.style.cursor=''; }));
+  });
+}
+function renderPlaceSigs(){
+  const el=$('#placeSigs'); el.innerHTML='';
+  sigs.forEach(s=>{ const d=document.createElement('div'); d.className='sigitem'+(s.id===activeSig?' on':''); d.dataset.id=s.id; d.innerHTML='<img alt="">'; d.querySelector('img').src=s.url; el.appendChild(d); });
+}
+$('#placeSigs').addEventListener('click',e=>{ const it=e.target.closest('.sigitem'); if(!it) return; activeSig=it.dataset.id; renderPlaceSigs(); });
+$('#addToPage').addEventListener('click', addToPage);
+$('#sigSize').addEventListener('input',()=>{
+  const s=edSigs[edSel]; if(!s) return;
+  const cx=s.box.nx+s.box.nw/2, cy=s.box.ny+s.box.nh/2;
+  s.box.nw=+$('#sigSize').value/100; clampBox(s);
+  s.box.nx=cx-s.box.nw/2; s.box.ny=cy-s.box.nh/2; clampBox(s);
+  const el=$('#stage').querySelectorAll('.sigitem2')[edSel]; if(el) placeEl(el,s);
+});
+// tap on empty page area moves the selected signature there
+$('#stage').addEventListener('pointerdown',e=>{
+  if(e.target.closest('.sigitem2')) return;
+  const s=edSigs[edSel]; if(!s) return;
+  const cv=$('#stageCanvas'), r=cv.getBoundingClientRect();
+  const b=boxAt(s.box,s.r,edR);
+  b.nx=Math.min(Math.max(0,(e.clientX-r.left)/r.width-b.nw/2),1-b.nw); b.ny=Math.min(Math.max(0,(e.clientY-r.top)/r.height-b.nh/2),1-b.nh);
+  s.box=boxAt(b,edR,s.r); layoutEd();
+});
+$('#placeGo').addEventListener('click',()=>{
+  if(!edPage) return;
+  pushHist();
+  edPage.sigs=edSigs; edPage.sigVer=(edPage.sigVer||0)+1;
+  closeModal('#placeModal'); renderGrid();
+  if($('#pv').classList.contains('show')) renderPreview();
+});
+
+/* ---------- init ---------- */
+$('#lang').addEventListener('change',e=>{ lang=e.target.value; store.set('pdfe_lang',lang); applyLang(); });
+loadSigs(); applyLang(); renderGrid();
+if(location.protocol.startsWith('http') && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+// test hook (harmless): lets automated tests inspect state
+window.__pdfe = { get pages(){return pages;}, buildPdf, sources, addSig, get sigs(){return sigs;} };
+})();
+</script>
+</body>
+</html>

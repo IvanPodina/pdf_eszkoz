@@ -1,0 +1,39 @@
+# PDF Eszköz – műszaki leírás IT részére / Technical note for IT
+
+## Röviden (HU)
+- **Egyetlen statikus HTML-oldal**, szerveroldali kód nincs. A PDF-feldolgozás teljes egészében a felhasználó böngészőjében, a saját eszközén fut.
+- **A fájlok nem hagyják el az eszközt.** Nincs feltöltés, nincs analitika, nincs süti, nincs külső szkript vagy betűtípus.
+- Ezt a lapba épített **Content-Security-Policy** kényszeríti ki: a lap csak a saját címéről tölthet be bármit (`default-src 'self'`, `connect-src 'self' blob: data:`), űrlapot nem küldhet (`form-action 'none'`), referrert nem ad át.
+- Helyben tárolt adatok (csak a böngészőben, a felhasználó eszközén):
+  - választott nyelv (`localStorage`);
+  - a kiválasztott mentési mappa engedélye (IndexedDB, csak PC-n, a böngésző kezeli);
+  - aláírás/bélyegző képe **csak akkor**, ha a felhasználó bekapcsolja a „Megjegyzés ezen az eszközön” opciót – alapból ki van kapcsolva, és egy gombbal törölhető.
+- Offline működés: egy service worker kizárólag az alkalmazás saját 5 fájlját tárolja (index.html, manifest, 2 ikon, sw.js).
+
+## Summary (EN)
+- **One static HTML page**, no server-side code. All PDF processing happens in the user's browser on their own device.
+- **Files never leave the device.** No uploads, no analytics, no cookies, no third-party scripts or fonts.
+- Enforced by an embedded **Content-Security-Policy**: the page may only load from its own origin (`default-src 'self'`, `connect-src 'self' blob: data:`), cannot submit forms (`form-action 'none'`), sends no referrer.
+- Local storage (browser only, on the user's device): chosen language; the chosen save-folder handle (IndexedDB, PC only, permission managed by the browser); the signature/stamp image **only if** the user turns on "Remember on this device" (off by default, one-click delete).
+- Offline: a service worker caches only the app's own 5 files.
+
+## Page numbers and watermark (v2.0)
+Page numbers use the standard PDF Helvetica font. The watermark text is drawn by the device's own fonts into an image and placed semi-transparently on the page, so every language's accents work without embedding extra font files.
+
+## Embedded open-source libraries
+| Library | Version | Licence | Purpose |
+|---|---|---|---|
+| pdf-lib | 1.17.1 | MIT | building/editing PDFs |
+| pdf.js (pdfjs-dist, legacy build) | 6.5.438 | Apache-2.0 | page previews |
+| fflate | 0.8.2 | MIT | ZIP for split results |
+| SortableJS | 1.15.6 | MIT | drag-to-reorder |
+
+pdf.js is the current release (6.5.438, legacy build for older phone browsers) and additionally runs with `isEvalSupported: false`. Fillable PDF forms are flattened by default when saving (user can switch this off), so typed-in data is preserved in the output.
+
+## Hosting options
+- Current: GitHub Pages (public repository; the code contains no company data).
+- Company-wide: any static web server / intranet. Copy the 5 files (`index.html`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`). HTTPS is required for offline/app installation.
+- The `index.html` file alone also works when opened locally (file://), without installation.
+
+## Browser features used
+File input & camera (`<input type="file" capture>`), Canvas, Web Workers (from a local blob), File System Access API (PC, Edge/Chrome; optional), Web Share API (phones; optional), Service Worker.
