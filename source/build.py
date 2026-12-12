@@ -25,7 +25,10 @@ assert "/*LIB:" not in html
 manifest = {
     "name": "PDF Eszköz", "short_name": "PDF Eszköz",
     "description": "PDF összefűzés, szétválasztás, aláírás – minden a saját eszközön.",
-    "start_url": "./", "scope": "./", "display": "standalone",
+    "id": "./", "start_url": "./", "scope": "./", "display": "standalone",
+    "share_target": {"action": "./share-target", "method": "POST", "enctype": "multipart/form-data",
+                     "params": {"title": "title", "text": "text", "files": [{"name": "files", "accept": ["application/pdf", ".pdf", "image/*"]}]}},
+    "file_handlers": [{"action": "./", "accept": {"application/pdf": [".pdf"], "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"]}}],
     "background_color": "#141414", "theme_color": "#D0002D", "lang": "hu",
     "icons": [
         {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
@@ -39,8 +42,28 @@ const CACHE = 'pdf-eszkoz-{VERSION}';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
+function idbPut(key, val) {{
+  return new Promise((res, rej) => {{
+    const r = indexedDB.open('pdf-eszkoz', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => {{ const tx = r.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }};
+    r.onerror = () => rej(r.error);
+  }});
+}}
 self.addEventListener('fetch', e => {{
   const req = e.request;
+  // files shared to the installed app (Android share menu): keep them on the device, then open the app
+  if (req.method === 'POST' && new URL(req.url).pathname.endsWith('/share-target')) {{
+    e.respondWith((async () => {{
+      try {{
+        const fd = await req.formData();
+        const files = fd.getAll('files').filter(f => f && f.size);
+        await idbPut('shared', files.map(f => ({{ name: f.name, type: f.type, blob: f }})));
+      }} catch (err) {{}}
+      return Response.redirect(new URL('./?shared=1', self.registration.scope).href, 303);
+    }})());
+    return;
+  }}
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {{
     // network first so updates arrive; cached copy when offline

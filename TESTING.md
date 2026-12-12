@@ -1,4 +1,4 @@
-# PDF Eszköz – test checklist (v2.2.0)
+# PDF Eszköz – test checklist (v2.3.0)
 
 Tick each item on each device. Note the phone model and browser for anything that fails.
 
@@ -45,4 +45,9 @@ Tick each item on each device. Note the phone model and browser for anything tha
 | 40 | **Kijelöltek küldése**: only the selected pages are sent | ☐ | ☐ | ☐ |
 | 41 | Optional message arrives in the email body (Outlook / Gmail); subject = file name | ☐ | ☐ | ☐ |
 | 42 | Offline HTML file on PC (no share support): "Letöltés + e-mail" downloads the file and opens a new email | ☐ | – | – |
+| 43 | **Receive (Android, installed app)**: in Outlook / WhatsApp / Gmail open an attachment → Share → **PDF Eszköz**: app opens with the file loaded (photos go to the scan editor) | – | – | ☐ |
+| 44 | **Open with (PC, installed app)**: right-click a PDF → Open with → PDF Eszköz | ☐ | – | – |
+| 45 | **Smaller file**: tick it when saving/sending – scanned/photo pages shrink, text pages stay sharp and searchable; size shown | ☐ | ☐ | ☐ |
+| 46 | **Date stamp**: "Átvettem: <today>" in blue/black/red, with/without frame; next day it shows the new date | ☐ | ☐ | ☐ |
+| 47 | **Templates**: Ajánlat / Bizalmas / Másolat / Nincs apply in one tap; save and delete an own template | ☐ | ☐ | ☐ |
 | 32 | CZ/SK texts checked by a native speaker at HQ | ☑ | | |

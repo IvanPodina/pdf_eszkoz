@@ -26,6 +26,9 @@ Photos are straightened and cleaned up entirely on the device with the app's own
 ## Sending (v2.2)
 The Send button hands the finished PDF to the operating system's own share menu (Web Share API), so the user picks Outlook, Teams, etc. The app itself never transmits the file. Where sharing is unavailable it downloads the file and opens a `mailto:` draft without attachment.
 
+## Receiving files and smaller files (v2.3)
+When installed, the app registers as a share target (Android) and as a PDF/image file handler (Edge/Chrome on Windows). Shared files are handed to the app's own service worker, stored temporarily in the browser's local database on the device and loaded immediately; nothing is sent to a server. The "smaller file" option re-renders photo/scan-only pages as compressed JPEG on the device; text pages are left untouched.
+
 ## Embedded open-source libraries
 | Library | Version | Licence | Purpose |
 |---|---|---|---|
