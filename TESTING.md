@@ -1,4 +1,4 @@
-# PDF Eszköz – test checklist (v2.3.0)
+# PDF Eszköz – test checklist (v2.4.0)
 
 Tick each item on each device. Note the phone model and browser for anything that fails.
 
@@ -50,4 +50,8 @@ Tick each item on each device. Note the phone model and browser for anything tha
 | 45 | **Smaller file**: tick it when saving/sending – scanned/photo pages shrink, text pages stay sharp and searchable; size shown | ☐ | ☐ | ☐ |
 | 46 | **Date stamp**: "Átvettem: <today>" in blue/black/red, with/without frame; next day it shows the new date | ☐ | ☐ | ☐ |
 | 47 | **Templates**: Ajánlat / Bizalmas / Másolat / Nincs apply in one tap; save and delete an own template | ☐ | ☐ | ☐ |
+| 48 | **Text box** (✍ → T Szöveg): type text incl. accents, change colour, move, resize; appears in the saved PDF | ☐ | ☐ | ☐ |
+| 49 | **Highlight** (✍ → Kiemelés): drag and resize with the corner; text underneath stays readable | ☐ | ☐ | ☐ |
+| 50 | **Form filling** (▤ Kitöltés on a fillable PDF): text, multi-line, checkbox, radio, dropdown; accents (ő, ű, č, ř) print correctly; result opens cleanly in Acrobat/Edge | ☐ | ☐ | ☐ |
+| 51 | **Save as JPG**: one page → .jpg; several pages → ZIP on PC / all images at once to the share menu on phones (WhatsApp) | ☐ | ☐ | ☐ |
 | 32 | CZ/SK texts checked by a native speaker at HQ | ☑ | | |

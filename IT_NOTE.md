@@ -29,6 +29,9 @@ The Send button hands the finished PDF to the operating system's own share menu 
 ## Receiving files and smaller files (v2.3)
 When installed, the app registers as a share target (Android) and as a PDF/image file handler (Edge/Chrome on Windows). Shared files are handed to the app's own service worker, stored temporarily in the browser's local database on the device and loaded immediately; nothing is sent to a server. The "smaller file" option re-renders photo/scan-only pages as compressed JPEG on the device; text pages are left untouched.
 
+## Text, highlight, forms, JPG (v2.4)
+Text boxes and filled-in form values are drawn onto the page as images rendered by the device's own fonts (so all accents print correctly); filled form fields are then removed from the file. Highlights are semi-transparent rectangles. JPG export renders pages on the device at 200 dpi.
+
 ## Embedded open-source libraries
 | Library | Version | Licence | Purpose |
 |---|---|---|---|
