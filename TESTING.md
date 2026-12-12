@@ -1,4 +1,4 @@
-# PDF Eszköz – test checklist (v2.0.0)
+# PDF Eszköz – test checklist (v2.1.0)
 
 Tick each item on each device. Note the phone model and browser for anything that fails.
 
@@ -35,4 +35,10 @@ Tick each item on each device. Note the phone model and browser for anything tha
 | 29 | **Watermark**: presets and own text (with accents, e.g. ŐŰ / ČŘ), diagonal / horizontal, colour, strength, "first page only" | ☐ | ☐ | ☐ |
 | 30 | Page numbers and watermark on a **rotated** / landscape page sit in the right place | ☐ | ☐ | ☐ |
 | 31 | Split with page numbers: each file starts from the start number | ☐ | ☐ | ☐ |
+| 33 | **Scan**: photo of a document on a table → editor opens, corners found automatically (or warning + drag them by hand) | – | ☐ | ☐ |
+| 34 | Steep angle photo of an A4 sheet comes out straight and in A4 proportions | – | ☐ | ☐ |
+| 35 | Looks: Original / Enhanced (shadows gone, stamp colour kept) / Greyscale / Black & white; last choice remembered | ☐ | ☐ | ☐ |
+| 36 | **Next page 📷** loop: scan 3 pages in a row without leaving the camera flow | – | ☐ | ☐ |
+| 37 | ✂ on a photo page: re-crop or change the look later; "Keep as photo" still works | ☐ | ☐ | ☐ |
+| 38 | Long receipt / small label keeps its own proportions (not stretched to A4) | – | ☐ | ☐ |
 | 32 | CZ/SK texts checked by a native speaker at HQ | ☑ | | |

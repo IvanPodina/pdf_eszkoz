@@ -20,6 +20,9 @@
 ## Page numbers and watermark (v2.0)
 Page numbers use the standard PDF Helvetica font. The watermark text is drawn by the device's own fonts into an image and placed semi-transparently on the page, so every language's accents work without embedding extra font files.
 
+## Document scanning (v2.1)
+Photos are straightened and cleaned up entirely on the device with the app's own code (edge detection, perspective correction, background normalisation). No extra library and no network access are involved. The original photo is kept in memory only while the app is open, so the page can be re-cropped.
+
 ## Embedded open-source libraries
 | Library | Version | Licence | Purpose |
 |---|---|---|---|
