@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).parent
 nm = root / "node_modules"
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
-VERSION = sys.argv[1] if len(sys.argv) > 1 else "1.0.0"
+VERSION = sys.argv[1] if len(sys.argv) > 1 else "2.5.0"
 
 def lib(p):
     s = (nm / p).read_text(encoding="utf-8")

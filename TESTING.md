@@ -1,4 +1,4 @@
-# PDF Eszköz – test checklist (v2.4.1)
+# PDF Eszköz – test checklist (v2.5.0)
 
 Tick each item on each device. Note the phone model and browser for anything that fails.
 
@@ -55,4 +55,10 @@ Tick each item on each device. Note the phone model and browser for anything tha
 | 50 | **Form filling** (▤ Kitöltés on a fillable PDF): text, multi-line, checkbox, radio, dropdown; accents (ő, ű, č, ř) print correctly; result opens cleanly in Acrobat/Edge | ☐ | ☐ | ☐ |
 | 51 | **Save as JPG**: one page → .jpg; several pages → ZIP on PC / all images at once to the share menu on phones (WhatsApp) | ☐ | ☐ | ☐ |
 | 52 | PC: **Küldés → Outlook (klasszikus)**: downloads a .eml; opening it starts a new Outlook Classic email with the PDF attached, subject = file name, message in the body | ☐ | – | – |
+| 53 | **Suggested file name** in Save/Send for supplier invoices / credit notes / delivery notes | ☐ | ☐ | ☐ |
+| 54 | **Redaction (■)**: covered text can't be selected/copied in the saved PDF | ☐ | ☐ | ☐ |
+| 55 | **Search (🔍)**: hits highlighted, ▲▼ / Enter steps through, preview opens | ☐ | ☐ | ☐ |
+| 56 | Duplicate, blank page, move to position, crop margins (auto + manual) | ☐ | ☐ | ☐ |
+| 57 | **Many files one by one (⧉)**: ZIP with smart names; smaller file option | ☐ | ☐ | ☐ |
+| 58 | Help (❓) and "What's new" after update | ☐ | ☐ | ☐ |
 | 32 | CZ/SK texts checked by a native speaker at HQ | ☑ | | |

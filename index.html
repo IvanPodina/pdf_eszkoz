@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>PDF Eszköz</title>
 <!--
-  PDF Eszköz – version 2.4.2
+  PDF Eszköz – version 2.5.0
   All processing happens in the browser on the user's device.
   No uploads, no analytics, no external requests (enforced by the Content-Security-Policy above).
   Embedded open-source libraries: pdf-lib 1.17.1 (MIT), pdf.js 5.4.394 (Apache-2.0),
@@ -122,6 +122,7 @@ input[type=checkbox],input[type=range]{accent-color:var(--red)}
 .sigitem2.on{outline:2px solid var(--red)}
 .sigitem2 img{position:absolute;left:50%;top:50%;pointer-events:none;transform-origin:center}
 .sigitem2.hl{background:rgba(255,226,0,.45);mix-blend-mode:multiply}
+.sigitem2.red{background:#000}
 .sigitem2 .rs{position:absolute;right:-12px;bottom:-12px;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--red);display:none;touch-action:none;cursor:nwse-resize}
 .sigitem2.on .rs{display:block}
 .sigitem2 .rm{position:absolute;top:-13px;right:-13px;width:26px;height:26px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:15px;line-height:26px;padding:0;display:none}
@@ -135,6 +136,23 @@ input[type=checkbox],input[type=range]{accent-color:var(--red)}
 .pvnav{display:flex;gap:10px;justify-content:center;padding:10px 14px calc(10px + var(--safe-b));background:#141414}
 .pvnav .btn{min-width:110px;justify-content:center}
 #placeModal,#sigModal{z-index:58}
+.searchbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px;margin-bottom:12px}
+.searchbar .field{flex:1;min-width:120px;padding:7px 10px}
+.card.hit{outline:3px solid #ffcc00;outline-offset:1px}
+.hitbadge{position:absolute;top:40px;right:12px;background:#ffcc00;color:#141414;border-radius:10px;font-size:11px;font-weight:800;padding:2px 7px;display:none}
+.card.hit .hitbadge{display:block}
+.suggest{margin-top:8px;padding:8px 10px;background:#f3f4f5;border-radius:8px;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.suggest b{word-break:break-all}
+.croprect{position:absolute;border:2px solid var(--red);box-shadow:0 0 0 9999px rgba(20,20,20,.45);touch-action:none;cursor:move}
+.croprect .ch{position:absolute;width:22px;height:22px;background:#fff;border:3px solid var(--red);border-radius:50%;touch-action:none}
+.croprect .ch[data-c=tl]{left:-12px;top:-12px;cursor:nwse-resize}.croprect .ch[data-c=tr]{right:-12px;top:-12px;cursor:nesw-resize}
+.croprect .ch[data-c=bl]{left:-12px;bottom:-12px;cursor:nesw-resize}.croprect .ch[data-c=br]{right:-12px;bottom:-12px;cursor:nwse-resize}
+#cropStage{overflow:hidden}
+.bitem{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13.5px}
+.bitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bitem .st{color:var(--steel);white-space:nowrap}
+.help h3{margin:14px 0 4px;font-size:15px}.help ul{margin:4px 0 0 18px;padding:0}.help li{margin:3px 0}
+.list{display:flex;flex-direction:column;gap:6px}
 .formstage{position:relative;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.5);flex:none}
 .formstage canvas{display:block}
 .ff{position:absolute;box-sizing:border-box;margin:0;border:1.5px solid #3b6fd8;background:rgba(220,232,255,.85);color:#111;padding:1px 4px;border-radius:2px;font-family:system-ui,Arial,sans-serif}
@@ -211,6 +229,7 @@ body.touch .pc-only{display:none !important}
     <div class="logo"><span class="mark">PDF</span><span data-t="appName">PDF Eszköz</span></div>
     <div class="spacer"></div>
     <button class="folderbtn pc-only" id="folderBtn" type="button" hidden>📁 <span id="folderName"></span></button>
+    <button class="folderbtn" id="helpBtn" type="button" title="?">❓</button>
     <select class="lang" id="lang" aria-label="Language">
       <option value="hu">HU</option><option value="en">EN</option><option value="cs">CZ</option><option value="sk">SK</option>
     </select>
@@ -226,9 +245,16 @@ body.touch .pc-only{display:none !important}
       <input type="file" id="camIn" accept="image/*" capture="environment"></label>
     <button class="btn" id="sigMgrBtn" type="button"><span class="ic">✍</span><span class="lf" data-t="signatures"></span><span class="ls" data-t="sigShort"></span></button>
     <button class="btn" id="exBtn" type="button"><span class="ic">#</span><span class="lf" data-t="extras"></span><span class="ls" data-t="extrasShort"></span></button>
+    <button class="btn" id="batchBtn" type="button"><span class="ic">⧉</span><span class="lf" data-t="batch"></span><span class="ls" data-t="batchShort"></span></button>
     <button class="btn" id="undoBtn" type="button" disabled><span class="ic">↶</span><span data-t="undo"></span></button>
     <div class="spacer"></div>
     <button class="btn" id="clearBtn" type="button" hidden><span class="ic">⟲</span><span data-t="startOver"></span></button>
+  </div>
+
+  <div class="searchbar" id="searchbar" hidden>
+    <span class="ic">🔍</span><input class="field" id="searchIn" type="search" autocomplete="off">
+    <span class="hint" id="searchInfo"></span>
+    <button class="btn sm" id="searchPrev" type="button" disabled>▲</button><button class="btn sm" id="searchNext" type="button" disabled>▼</button>
   </div>
 
   <div class="selbar" id="selbar">
@@ -238,6 +264,10 @@ body.touch .pc-only{display:none !important}
     <button class="btn sm" data-sel="rotL" type="button">↺ <span class="lbl-long" data-t="rotL"></span></button>
     <button class="btn sm" data-sel="rotR" type="button">↻ <span class="lbl-long" data-t="rotR"></span></button>
     <button class="btn sm" data-sel="del" type="button">✕ <span class="lbl-long" data-t="del"></span></button>
+    <button class="btn sm" data-sel="dup" type="button">⧉ <span class="lbl-long" data-t="duplicate"></span></button>
+    <button class="btn sm" data-sel="blank" type="button">＋ <span class="lbl-long" data-t="blankAfter"></span></button>
+    <button class="btn sm" data-sel="move" type="button">⇅ <span class="lbl-long" data-t="moveTo"></span></button>
+    <button class="btn sm" data-sel="crop" type="button">⛶ <span class="lbl-long" data-t="cropMargins"></span></button>
     <button class="btn sm" data-sel="send" type="button">✉ <span data-t="sendSelected"></span></button>
     <button class="btn sm dark" data-sel="extract" type="button">⤓ <span data-t="saveSelected"></span></button>
   </div>
@@ -267,6 +297,7 @@ body.touch .pc-only{display:none !important}
       <div class="tabs" id="fmtTabs" style="margin-bottom:10px"><button type="button" class="on" data-fmt="pdf">PDF</button><button type="button" data-fmt="jpg" data-t="asJpg"></button></div>
       <label for="saveName" data-t="fileName"></label>
       <input class="field" id="saveName" autocomplete="off">
+      <div class="suggest" id="saveSuggest" hidden><span data-t="suggested"></span> <b></b> <button class="btn sm" type="button" data-t="useIt"></button></div>
       <label class="row" id="smallRow"><input type="checkbox" id="smallChk"> <span data-t="smallFile"></span></label>
       <label class="row" id="flatRow" hidden><input type="checkbox" id="flatChk" checked> <span data-t="flatten"></span></label>
       <p class="hint" id="flatHint" hidden data-t="flattenHint"></p>
@@ -299,6 +330,7 @@ body.touch .pc-only{display:none !important}
     <div class="dbody">
       <label for="sendName" data-t="fileName"></label>
       <input class="field" id="sendName" autocomplete="off">
+      <div class="suggest" id="sendSuggest" hidden><span data-t="suggested"></span> <b></b> <button class="btn sm" type="button" data-t="useIt"></button></div>
       <label for="sendMsg" style="display:block;margin-top:12px" data-t="message"></label>
       <textarea class="field" id="sendMsg" rows="3" style="resize:vertical"></textarea>
       <label class="row" style="margin-top:10px"><input type="checkbox" id="sendSmall"> <span data-t="smallFile"></span></label>
@@ -311,6 +343,63 @@ body.touch .pc-only{display:none !important}
       <button class="btn" id="sendShare" type="button">⇪ <span data-t="share"></span></button>
       <button class="btn primary" id="sendOutlook" type="button">📧 <span data-t="outlookDesk"></span></button>
     </div>
+  </div>
+</div>
+
+<!-- Move pages -->
+<div class="modal" id="moveModal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dhead"><span data-t="moveTo"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody"><label class="row"><span data-t="moveToPos"></span> <input class="field" id="moveIn" type="number" min="1" style="width:100px"></label><p class="hint" id="moveHint"></p></div>
+    <div class="dfoot"><button class="btn" data-close type="button" data-t="cancel"></button><button class="btn primary" id="moveGo" type="button" data-t="moveGo"></button></div>
+  </div>
+</div>
+
+<!-- Crop margins -->
+<div class="modal" id="cropModal" role="dialog" aria-modal="true">
+  <div class="dialog wide">
+    <div class="dhead"><span id="cropTitle" data-t="cropMargins"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody">
+      <p class="hint" data-t="cropHint"></p>
+      <div class="stage" id="cropStage"><canvas id="cropCanvas"></canvas>
+        <div class="croprect" id="cropRect"><span class="ch" data-c="tl"></span><span class="ch" data-c="tr"></span><span class="ch" data-c="bl"></span><span class="ch" data-c="br"></span></div>
+      </div>
+      <label class="row" id="cropAllRow"><input type="checkbox" id="cropAll" checked> <span id="cropAllLbl"></span></label>
+    </div>
+    <div class="dfoot">
+      <button class="btn" id="cropAuto" type="button" data-t="autoDetect"></button>
+      <button class="btn" id="cropFull" type="button" data-t="fullPage"></button>
+      <div class="spacer"></div>
+      <button class="btn" data-close type="button" data-t="cancel"></button>
+      <button class="btn primary" id="cropGo" type="button" data-t="apply"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Batch -->
+<div class="modal" id="batchModal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dhead"><span data-t="batch"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody">
+      <p class="hint" style="margin-top:0" data-t="batchHint"></p>
+      <label class="btn filebtn"><span class="ic">＋</span><span data-t="chooseFiles"></span><input type="file" id="batchIn" multiple accept="application/pdf,.pdf,image/*"></label>
+      <div class="list" id="batchList" style="margin-top:10px"></div>
+      <hr class="sep">
+      <label class="row"><input type="checkbox" id="bSmart" checked> <span data-t="bSmart"></span></label>
+      <label class="row"><input type="checkbox" id="bSmall"> <span data-t="smallFile"></span></label>
+      <label class="row"><input type="checkbox" id="bExtras"> <span data-t="bExtras"></span></label>
+      <label class="row" id="bSepRow"><input type="checkbox" id="bSep"> <span data-t="asSeparate"></span></label>
+    </div>
+    <div class="dfoot"><button class="btn" data-close type="button" data-t="cancel"></button><button class="btn primary" id="batchGo" type="button" disabled data-t="process"></button></div>
+  </div>
+</div>
+
+<!-- Help / what's new -->
+<div class="modal" id="helpModal" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <div class="dhead"><span id="helpTitle"></span><button class="x" data-close type="button">×</button></div>
+    <div class="dbody" id="helpBody"></div>
+    <div class="dfoot"><button class="btn primary" data-close type="button" data-t="done"></button></div>
   </div>
 </div>
 
@@ -387,6 +476,7 @@ body.touch .pc-only{display:none !important}
         <div class="siglist" id="placeSigs" style="margin:0"></div>
         <button class="btn sm" id="addToPage" type="button">✍ <span data-t="addToPage"></span></button>
         <button class="btn sm" id="addText" type="button"><b>T</b> <span data-t="addText"></span></button>
+        <button class="btn sm" id="addRed" type="button"><span style="background:#000;color:#fff;padding:0 5px;border-radius:3px">■</span> <span data-t="addRed"></span></button>
         <button class="btn sm" id="addHl" type="button"><span style="background:#ffe200;padding:0 5px;border-radius:3px">▭</span> <span data-t="addHl"></span></button>
       </div>
       <div id="txtRow" hidden style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
@@ -547,10 +637,10 @@ const { PDFDocument, degrees } = PDFLib;
 
 /* ---------- i18n ---------- */
 const I18N = {
-hu:{appName:"PDF Eszköz",tagline:"Minden a saját eszközödön történik – a fájlok sehova nem kerülnek feltöltésre.",addFiles:"Fájlok hozzáadása",takePhoto:"Fotó készítése",signatures:"Aláírás / bélyegző",startOver:"Új kezdése",sure:"Biztos? Kattints újra",dropHint:"Húzd ide a PDF-eket vagy képeket, vagy használd a „Fájlok hozzáadása” gombot.",selected:"{n} kijelölve",selAll:"Mind",selNone:"Egyik sem",rotL:"Forgatás balra",rotR:"Forgatás jobbra",del:"Törlés",saveSelected:"Kijelöltek mentése",saveAll:"Mentés PDF-ként",split:"Szétválasztás",pagesInfo:"{n} oldal · {f} fájl",folderNone:"Letöltések",folderSet:"Mentési mappa kiválasztása",fileName:"Fájlnév",cancel:"Mégse",save:"Mentés",saveTo:"Mentés ide: {f}",saveToDl:"Mentés a Letöltések mappába",ready:"Kész a fájl",download:"Letöltés",share:"Megosztás",splitEach:"Minden oldal külön fájlba",splitRanges:"Tartományok szerint",splitN:"N oldalanként",pagesPerFile:"Oldal / fájl:",rangesPh:"pl. 1-3, 4-6, 7",asZip:"Egy ZIP fájlba",asSeparate:"Külön fájlokként (a mentési mappába)",willCreate:"{n} fájl készül.",badRange:"Hibás tartomány: {r}",working:"Feldolgozás…",saved:"Elmentve: {f}",savedN:"{n} fájl elmentve ide: {f}",noSel:"Előbb jelölj ki oldalakat.",pwErr:"„{f}” jelszóval védett, nem nyitható meg.",readErr:"„{f}” nem olvasható.",draw:"Rajzolás",upload:"Kép feltöltése",clearPad:"Újra",add:"Hozzáadás",removeBg:"Fehér háttér eltávolítása",chooseImage:"Kép kiválasztása",mySigs:"Aláírásaim, bélyegzőim",noSigs:"Még nincs aláírás. Rajzolj egyet vagy tölts fel képet.",remember:"Megjegyzés ezen az eszközön",rememberWarn:"Figyelem: bárki, aki ezt az eszközt használja, fel tudja használni.",forget:"Elfelejtés erről az eszközről",forgotten:"Az aláírások törölve erről az eszközről.",done:"Kész",placeTitle:"Oldal szerkesztése – {n}. oldal",placeHint:"Adj hozzá aláírást, szöveget vagy kiemelést. Húzd a helyére, a csúszkával (kiemelésnél a sarokkal) méretezd; × törli.",size:"Méret",place:"Elhelyezés",clearPageSigs:"Aláírások törlése erről az oldalról",needSig:"Előbb adj hozzá egy aláírást.",reorder:"Az oldalak sorrendje húzással módosítható.",reorderTouch:"Tartsd lenyomva, majd húzd az oldalt az átrendezéshez.",rotate:"Forgatás",sign:"Aláírás",remove:"Törlés",permDenied:"Nincs engedély a mappába írni – a Letöltésekbe mentem.",sfxMerged:"osszefuzott",sfxEdited:"szerkesztett",sfxSplit:"szetvalasztva",photo:"foto",shareFail:"A megosztás nem sikerült – használd a Letöltést.",undo:"Visszavonás",undone:"Visszavonva.",pagesDeleted:"{n} oldal törölve.",prev:"Előző",next:"Következő",addToPage:"Aláírás",flatten:"Kitölthető mezők véglegesítése (ajánlott)",flattenHint:"A fájlban kitölthető űrlapmezők vannak. Véglegesítve a beírt adatok biztosan megmaradnak, de utána már nem szerkeszthetők.",pageOf:"{n}. oldal / {m}",extras:"Oldalszám / vízjel",pageNumbers:"Oldalszámozás",position:"Hely",posBC:"Lent középen",posBR:"Lent jobbra",posBL:"Lent balra",posTR:"Fent jobbra",format:"Formátum",sizeS:"Kicsi",sizeM:"Közepes",sizeL:"Nagy",startAt:"Kezdő szám",skipFirst:"Az első oldalra ne kerüljön szám",watermark:"Vízjel",wmText:"Szöveg",layout:"Elrendezés",diag:"Átlósan",horiz:"Vízszintesen",color:"Szín",grey:"Szürke",red:"Piros",black:"Fekete",opacity:"Erősség",firstOnly:"Csak az első oldalon",extrasHint:"Mentéskor és szétválasztáskor is érvényes. Szétválasztásnál minden fájl a kezdő számtól számoz.",infoNum:"+ oldalszám",infoWm:"+ vízjel",sigShort:"Aláírás",extrasShort:"Szám / vízjel",scanTitle:"Szkennelés",corners:"Sarkok",result:"Eredmény",lookOriginal:"Eredeti",lookEnhanced:"Javított",lookGrey:"Szürke",lookBW:"Fekete-fehér",autoDetect:"Automatikus",fullImage:"Teljes kép",keepPhoto:"Megtartás fotóként",nextPage:"Következő oldal",cropTitle:"Vágás / kiegyenesítés",detectFail:"Nem találtam a lap szélét – húzd a sarkokat a helyükre.",send:"Küldés",sendSelected:"Kijelöltek küldése",message:"Üzenet (nem kötelező)",msgPh:"pl. Szia, csatolom a szállítólevelet.",sendHow:"A Megosztás gombbal válaszd ki az alkalmazást: Outlook, Teams, WhatsApp, Gmail…",sendNoShare:"Ez a böngésző nem tud közvetlenül megosztani. A fájl letöltődik és megnyílik egy új e-mail – csak húzd bele a fájlt.",dlMail:"Letöltés + e-mail",mailHint:"A fájl letöltődött – húzd bele az e-mailbe: {f}",mailBodyAttach:"Melléklet: {f}",shared:"Megosztva.",saveShort:"Mentés",smallFile:"Kisebb fájl (fotók és szkennelt oldalak tömörítése)",sizeIs:"Méret: {s}",stampTab:"Dátumbélyegző",stampLabel:"Szöveg",stampDefault:"Átvettem:",withDate:"Mai dátummal",blue:"Kék",frame:"Keret",presets:"Sablonok",saveAsPreset:"Mentés sablonként",presetName:"Sablon neve",pOffer:"Ajánlat",pConf:"Bizalmas",pCopy:"Másolat",pNone:"Nincs",presetSaved:"Sablon elmentve.",addText:"Szöveg",addHl:"Kiemelés",textDefault:"Megjegyzés",asJpg:"JPG kép",jpgMulti:"{n} oldal → {n} kép (PC-n ZIP-ben, telefonon egyben megosztható).",nFiles:"{n} fájl",formTitle:"Űrlap kitöltése",fillShort:"Kitöltés",noFields:"Nincs kitölthető mező.",formDone:"Kitöltve. A mezők értékei rákerültek az oldalra.",outlookDesk:"Outlook (klasszikus)",sendHowPC:"Outlook (klasszikus): letölt egy levéltervezetet – nyisd meg, és az Outlook új levelet nyit, benne a PDF-fel. Megosztás: Teams és más Windows-alkalmazások.",sendHowPCNoShare:"Outlook (klasszikus): letölt egy levéltervezetet – nyisd meg, és az Outlook új levelet nyit, benne a PDF-fel.",emlHint:"Nyisd meg a letöltött „{f}” fájlt: az Outlook új levelet nyit, benne a PDF-fel."},
-en:{appName:"PDF Tool",tagline:"Everything happens on your device – files are never uploaded anywhere.",addFiles:"Add files",takePhoto:"Take photo",signatures:"Signature / stamp",startOver:"Start over",sure:"Sure? Click again",dropHint:"Drop PDFs or images here, or use the “Add files” button.",selected:"{n} selected",selAll:"All",selNone:"None",rotL:"Rotate left",rotR:"Rotate right",del:"Delete",saveSelected:"Save selected",saveAll:"Save as PDF",split:"Split",pagesInfo:"{n} pages · {f} files",folderNone:"Downloads",folderSet:"Choose save folder",fileName:"File name",cancel:"Cancel",save:"Save",saveTo:"Saving to: {f}",saveToDl:"Saving to Downloads",ready:"File ready",download:"Download",share:"Share",splitEach:"Each page as a separate file",splitRanges:"By ranges",splitN:"Every N pages",pagesPerFile:"Pages per file:",rangesPh:"e.g. 1-3, 4-6, 7",asZip:"As one ZIP file",asSeparate:"As separate files (into the save folder)",willCreate:"{n} files will be created.",badRange:"Invalid range: {r}",working:"Working…",saved:"Saved: {f}",savedN:"{n} files saved to: {f}",noSel:"Select pages first.",pwErr:"“{f}” is password-protected and can't be opened.",readErr:"“{f}” can't be read.",draw:"Draw",upload:"Upload image",clearPad:"Clear",add:"Add",removeBg:"Remove white background",chooseImage:"Choose image",mySigs:"My signatures and stamps",noSigs:"No signature yet. Draw one or upload an image.",remember:"Remember on this device",rememberWarn:"Note: anyone using this device will be able to use it.",forget:"Forget on this device",forgotten:"Signatures removed from this device.",done:"Done",placeTitle:"Edit page {n}",placeHint:"Add a signature, text or highlight. Drag into place, resize with the slider (highlight: with the corner); × removes it.",size:"Size",place:"Place",clearPageSigs:"Remove signatures from this page",needSig:"Add a signature first.",reorder:"Drag pages to change their order.",reorderTouch:"Press and hold a page, then drag to reorder.",rotate:"Rotate",sign:"Sign",remove:"Delete",permDenied:"No permission to write to the folder – saving to Downloads.",sfxMerged:"merged",sfxEdited:"edited",sfxSplit:"split",photo:"photo",shareFail:"Sharing failed – use Download instead.",undo:"Undo",undone:"Undone.",pagesDeleted:"{n} page(s) deleted.",prev:"Previous",next:"Next",addToPage:"Signature",flatten:"Lock fillable form fields (recommended)",flattenHint:"This file has fillable form fields. Locking them keeps the typed-in data safe, but they can't be edited afterwards.",pageOf:"Page {n} / {m}",extras:"Page numbers / watermark",pageNumbers:"Page numbers",position:"Position",posBC:"Bottom centre",posBR:"Bottom right",posBL:"Bottom left",posTR:"Top right",format:"Format",sizeS:"Small",sizeM:"Medium",sizeL:"Large",startAt:"Start at",skipFirst:"No number on the first page",watermark:"Watermark",wmText:"Text",layout:"Layout",diag:"Diagonal",horiz:"Horizontal",color:"Colour",grey:"Grey",red:"Red",black:"Black",opacity:"Strength",firstOnly:"First page only",extrasHint:"Applied when saving and when splitting. Split files are each numbered from the start number.",infoNum:"+ page numbers",infoWm:"+ watermark",sigShort:"Signature",extrasShort:"No. / watermark",scanTitle:"Scan",corners:"Corners",result:"Result",lookOriginal:"Original",lookEnhanced:"Enhanced",lookGrey:"Greyscale",lookBW:"Black & white",autoDetect:"Auto",fullImage:"Whole image",keepPhoto:"Keep as photo",nextPage:"Next page",cropTitle:"Crop / straighten",detectFail:"Couldn't find the page edges – drag the corners into place.",send:"Send",sendSelected:"Send selected",message:"Message (optional)",msgPh:"e.g. Hi, please find the delivery note attached.",sendHow:"Tap Share and pick the app: Outlook, Teams, WhatsApp, Gmail…",sendNoShare:"This browser can't share directly. The file will be downloaded and a new email opened – just drag the file in.",dlMail:"Download + email",mailHint:"The file was downloaded – drag it into the email: {f}",mailBodyAttach:"Attachment: {f}",shared:"Shared.",saveShort:"Save",smallFile:"Smaller file (compress photos and scanned pages)",sizeIs:"Size: {s}",stampTab:"Date stamp",stampLabel:"Text",stampDefault:"Received:",withDate:"With today's date",blue:"Blue",frame:"Frame",presets:"Templates",saveAsPreset:"Save as template",presetName:"Template name",pOffer:"Quotation",pConf:"Confidential",pCopy:"Copy",pNone:"None",presetSaved:"Template saved.",addText:"Text",addHl:"Highlight",textDefault:"Note",asJpg:"JPG image",jpgMulti:"{n} pages → {n} images (ZIP on PC, shared together on phones).",nFiles:"{n} files",formTitle:"Fill in form",fillShort:"Fill in",noFields:"No fillable fields.",formDone:"Done. The values are now printed on the page.",outlookDesk:"Outlook (classic)",sendHowPC:"Outlook (classic): downloads an email draft – open it and Outlook starts a new email with the PDF attached. Share: Teams and other Windows apps.",sendHowPCNoShare:"Outlook (classic): downloads an email draft – open it and Outlook starts a new email with the PDF attached.",emlHint:"Open the downloaded “{f}”: Outlook starts a new email with the PDF attached."},
-cs:{appName:"PDF nástroj",tagline:"Vše probíhá ve vašem zařízení – soubory se nikam nenahrávají.",addFiles:"Přidat soubory",takePhoto:"Vyfotit",signatures:"Podpis / razítko",startOver:"Začít znovu",sure:"Opravdu? Klikněte znovu",dropHint:"Přetáhněte sem PDF nebo obrázky, nebo použijte tlačítko „Přidat soubory“.",selected:"Vybráno: {n}",selAll:"Vše",selNone:"Nic",rotL:"Otočit doleva",rotR:"Otočit doprava",del:"Smazat",saveSelected:"Uložit vybrané",saveAll:"Uložit jako PDF",split:"Rozdělit",pagesInfo:"Stran: {n} · souborů: {f}",folderNone:"Stažené soubory",folderSet:"Vybrat složku pro ukládání",fileName:"Název souboru",cancel:"Zrušit",save:"Uložit",saveTo:"Ukládá se do: {f}",saveToDl:"Ukládá se do Stažených souborů",ready:"Soubor je připraven",download:"Stáhnout",share:"Sdílet",splitEach:"Každá stránka zvlášť",splitRanges:"Podle rozsahů",splitN:"Po N stránkách",pagesPerFile:"Stran na soubor:",rangesPh:"např. 1-3, 4-6, 7",asZip:"Jako jeden soubor ZIP",asSeparate:"Jako samostatné soubory (do složky)",willCreate:"Vytvoří se souborů: {n}.",badRange:"Neplatný rozsah: {r}",working:"Zpracovávám…",saved:"Uloženo: {f}",savedN:"Uloženo souborů: {n} do: {f}",noSel:"Nejprve vyberte stránky.",pwErr:"„{f}“ je chráněn heslem a nelze jej otevřít.",readErr:"„{f}“ nelze přečíst.",draw:"Nakreslit",upload:"Nahrát obrázek",clearPad:"Vymazat",add:"Přidat",removeBg:"Odstranit bílé pozadí",chooseImage:"Vybrat obrázek",mySigs:"Moje podpisy a razítka",noSigs:"Zatím žádný podpis. Nakreslete jej nebo nahrajte obrázek.",remember:"Zapamatovat v tomto zařízení",rememberWarn:"Pozor: kdokoli, kdo používá toto zařízení, jej bude moci použít.",forget:"Zapomenout v tomto zařízení",forgotten:"Podpisy byly z tohoto zařízení odstraněny.",done:"Hotovo",placeTitle:"Úprava strany {n}",placeHint:"Přidejte podpis, text nebo zvýraznění. Přetáhněte na místo, velikost upravte posuvníkem (zvýraznění rohem); × odebere.",size:"Velikost",place:"Umístit",clearPageSigs:"Odebrat podpisy z této stránky",needSig:"Nejprve přidejte podpis.",reorder:"Pořadí stránek změníte přetažením.",reorderTouch:"Podržte stránku a přetáhněte ji na nové místo.",rotate:"Otočit",sign:"Podepsat",remove:"Smazat",permDenied:"Chybí oprávnění zapisovat do složky – ukládám do Stažených souborů.",sfxMerged:"slouceno",sfxEdited:"upraveno",sfxSplit:"rozdeleno",photo:"foto",shareFail:"Sdílení se nezdařilo – použijte Stáhnout.",undo:"Zpět",undone:"Vráceno zpět.",pagesDeleted:"Smazáno stran: {n}.",prev:"Předchozí",next:"Další",addToPage:"Podpis",flatten:"Uzamknout vyplnitelná pole (doporučeno)",flattenHint:"Soubor obsahuje vyplnitelná pole formuláře. Po uzamčení zůstanou vyplněné údaje zachovány, ale už je nelze upravovat.",pageOf:"Strana {n} / {m}",extras:"Čísla stran / vodoznak",pageNumbers:"Číslování stran",position:"Umístění",posBC:"Dole uprostřed",posBR:"Dole vpravo",posBL:"Dole vlevo",posTR:"Nahoře vpravo",format:"Formát",sizeS:"Malá",sizeM:"Střední",sizeL:"Velká",startAt:"Začít od",skipFirst:"Bez čísla na první straně",watermark:"Vodoznak",wmText:"Text",layout:"Rozvržení",diag:"Úhlopříčně",horiz:"Vodorovně",color:"Barva",grey:"Šedá",red:"Červená",black:"Černá",opacity:"Sytost",firstOnly:"Jen na první straně",extrasHint:"Použije se při ukládání i rozdělení. Při rozdělení se každý soubor čísluje od počátečního čísla.",infoNum:"+ čísla stran",infoWm:"+ vodoznak",sigShort:"Podpis",extrasShort:"Čísla / vodoznak",scanTitle:"Skenování",corners:"Rohy",result:"Výsledek",lookOriginal:"Původní",lookEnhanced:"Vylepšené",lookGrey:"Šedé",lookBW:"Černobílé",autoDetect:"Automaticky",fullImage:"Celý obrázek",keepPhoto:"Ponechat jako fotku",nextPage:"Další strana",cropTitle:"Oříznout / vyrovnat",detectFail:"Okraje stránky se nepodařilo najít – přetáhněte rohy na místo.",send:"Odeslat",sendSelected:"Odeslat vybrané",message:"Zpráva (nepovinné)",msgPh:"např. Dobrý den, v příloze posílám dodací list.",sendHow:"Klepněte na Sdílet a vyberte aplikaci: Outlook, Teams, WhatsApp, Gmail…",sendNoShare:"Tento prohlížeč neumí sdílet přímo. Soubor se stáhne a otevře se nový e-mail – stačí do něj soubor přetáhnout.",dlMail:"Stáhnout + e-mail",mailHint:"Soubor byl stažen – přetáhněte jej do e-mailu: {f}",mailBodyAttach:"Příloha: {f}",shared:"Sdíleno.",saveShort:"Uložit",smallFile:"Menší soubor (komprese fotek a skenovaných stran)",sizeIs:"Velikost: {s}",stampTab:"Datumové razítko",stampLabel:"Text",stampDefault:"Převzato:",withDate:"S dnešním datem",blue:"Modrá",frame:"Rámeček",presets:"Šablony",saveAsPreset:"Uložit jako šablonu",presetName:"Název šablony",pOffer:"Nabídka",pConf:"Důvěrné",pCopy:"Kopie",pNone:"Žádná",presetSaved:"Šablona uložena.",addText:"Text",addHl:"Zvýraznění",textDefault:"Poznámka",asJpg:"Obrázek JPG",jpgMulti:"{n} stran → {n} obrázků (na PC v ZIP, na telefonu sdílené najednou).",nFiles:"Souborů: {n}",formTitle:"Vyplnit formulář",fillShort:"Vyplnit",noFields:"Žádná vyplnitelná pole.",formDone:"Hotovo. Hodnoty jsou nyní vytištěny na stránce.",outlookDesk:"Outlook (klasický)",sendHowPC:"Outlook (klasický): stáhne koncept e-mailu – otevřete jej a Outlook vytvoří nový e-mail s přiloženým PDF. Sdílet: Teams a další aplikace Windows.",sendHowPCNoShare:"Outlook (klasický): stáhne koncept e-mailu – otevřete jej a Outlook vytvoří nový e-mail s přiloženým PDF.",emlHint:"Otevřete stažený soubor „{f}“: Outlook vytvoří nový e-mail s přiloženým PDF."},
-sk:{appName:"PDF nástroj",tagline:"Všetko prebieha vo vašom zariadení – súbory sa nikam nenahrávajú.",addFiles:"Pridať súbory",takePhoto:"Odfotiť",signatures:"Podpis / pečiatka",startOver:"Začať odznova",sure:"Naozaj? Kliknite znova",dropHint:"Presuňte sem PDF alebo obrázky, alebo použite tlačidlo „Pridať súbory“.",selected:"Vybrané: {n}",selAll:"Všetko",selNone:"Nič",rotL:"Otočiť doľava",rotR:"Otočiť doprava",del:"Odstrániť",saveSelected:"Uložiť vybrané",saveAll:"Uložiť ako PDF",split:"Rozdeliť",pagesInfo:"Strán: {n} · súborov: {f}",folderNone:"Stiahnuté súbory",folderSet:"Vybrať priečinok na ukladanie",fileName:"Názov súboru",cancel:"Zrušiť",save:"Uložiť",saveTo:"Ukladá sa do: {f}",saveToDl:"Ukladá sa do Stiahnutých súborov",ready:"Súbor je pripravený",download:"Stiahnuť",share:"Zdieľať",splitEach:"Každá strana samostatne",splitRanges:"Podľa rozsahov",splitN:"Po N stranách",pagesPerFile:"Strán na súbor:",rangesPh:"napr. 1-3, 4-6, 7",asZip:"Ako jeden súbor ZIP",asSeparate:"Ako samostatné súbory (do priečinka)",willCreate:"Vytvorí sa súborov: {n}.",badRange:"Neplatný rozsah: {r}",working:"Spracúvam…",saved:"Uložené: {f}",savedN:"Uložené súbory: {n} do: {f}",noSel:"Najprv vyberte strany.",pwErr:"„{f}“ je chránený heslom a nedá sa otvoriť.",readErr:"„{f}“ sa nedá prečítať.",draw:"Nakresliť",upload:"Nahrať obrázok",clearPad:"Vymazať",add:"Pridať",removeBg:"Odstrániť biele pozadie",chooseImage:"Vybrať obrázok",mySigs:"Moje podpisy a pečiatky",noSigs:"Zatiaľ žiadny podpis. Nakreslite ho alebo nahrajte obrázok.",remember:"Zapamätať v tomto zariadení",rememberWarn:"Pozor: ktokoľvek, kto používa toto zariadenie, ho bude môcť použiť.",forget:"Zabudnúť v tomto zariadení",forgotten:"Podpisy boli z tohto zariadenia odstránené.",done:"Hotovo",placeTitle:"Úprava strany {n}",placeHint:"Pridajte podpis, text alebo zvýraznenie. Presuňte na miesto, veľkosť upravte posuvníkom (zvýraznenie rohom); × odstráni.",size:"Veľkosť",place:"Umiestniť",clearPageSigs:"Odstrániť podpisy z tejto strany",needSig:"Najprv pridajte podpis.",reorder:"Poradie strán zmeníte presunutím.",reorderTouch:"Podržte stranu a presuňte ju na nové miesto.",rotate:"Otočiť",sign:"Podpísať",remove:"Odstrániť",permDenied:"Chýba povolenie zapisovať do priečinka – ukladám do Stiahnutých súborov.",sfxMerged:"zlucene",sfxEdited:"upravene",sfxSplit:"rozdelene",photo:"foto",shareFail:"Zdieľanie zlyhalo – použite Stiahnuť.",undo:"Späť",undone:"Vrátené späť.",pagesDeleted:"Odstránené strany: {n}.",prev:"Predchádzajúca",next:"Ďalšia",addToPage:"Podpis",flatten:"Uzamknúť vypĺňateľné polia (odporúčané)",flattenHint:"Súbor obsahuje vypĺňateľné polia formulára. Po uzamknutí zostanú vyplnené údaje zachované, ale už sa nedajú upravovať.",pageOf:"Strana {n} / {m}",extras:"Čísla strán / vodoznak",pageNumbers:"Číslovanie strán",position:"Umiestnenie",posBC:"Dole v strede",posBR:"Dole vpravo",posBL:"Dole vľavo",posTR:"Hore vpravo",format:"Formát",sizeS:"Malé",sizeM:"Stredné",sizeL:"Veľké",startAt:"Začať od",skipFirst:"Bez čísla na prvej strane",watermark:"Vodoznak",wmText:"Text",layout:"Rozloženie",diag:"Uhlopriečne",horiz:"Vodorovne",color:"Farba",grey:"Sivá",red:"Červená",black:"Čierna",opacity:"Sýtosť",firstOnly:"Len na prvej strane",extrasHint:"Použije sa pri ukladaní aj rozdelení. Pri rozdelení sa každý súbor čísluje od počiatočného čísla.",infoNum:"+ čísla strán",infoWm:"+ vodoznak",sigShort:"Podpis",extrasShort:"Čísla / vodoznak",scanTitle:"Skenovanie",corners:"Rohy",result:"Výsledok",lookOriginal:"Pôvodné",lookEnhanced:"Vylepšené",lookGrey:"Sivé",lookBW:"Čiernobiele",autoDetect:"Automaticky",fullImage:"Celý obrázok",keepPhoto:"Ponechať ako fotku",nextPage:"Ďalšia strana",cropTitle:"Orezať / vyrovnať",detectFail:"Okraje strany sa nepodarilo nájsť – presuňte rohy na miesto.",send:"Odoslať",sendSelected:"Odoslať vybrané",message:"Správa (nepovinné)",msgPh:"napr. Dobrý deň, v prílohe posielam dodací list.",sendHow:"Ťuknite na Zdieľať a vyberte aplikáciu: Outlook, Teams, WhatsApp, Gmail…",sendNoShare:"Tento prehliadač nevie zdieľať priamo. Súbor sa stiahne a otvorí sa nový e-mail – stačí doň súbor presunúť.",dlMail:"Stiahnuť + e-mail",mailHint:"Súbor bol stiahnutý – presuňte ho do e-mailu: {f}",mailBodyAttach:"Príloha: {f}",shared:"Zdieľané.",saveShort:"Uložiť",smallFile:"Menší súbor (kompresia fotiek a skenovaných strán)",sizeIs:"Veľkosť: {s}",stampTab:"Dátumová pečiatka",stampLabel:"Text",stampDefault:"Prevzaté:",withDate:"S dnešným dátumom",blue:"Modrá",frame:"Rámik",presets:"Šablóny",saveAsPreset:"Uložiť ako šablónu",presetName:"Názov šablóny",pOffer:"Ponuka",pConf:"Dôverné",pCopy:"Kópia",pNone:"Žiadna",presetSaved:"Šablóna uložená.",addText:"Text",addHl:"Zvýraznenie",textDefault:"Poznámka",asJpg:"Obrázok JPG",jpgMulti:"{n} strán → {n} obrázkov (na PC v ZIP, na telefóne zdieľané naraz).",nFiles:"Súborov: {n}",formTitle:"Vyplniť formulár",fillShort:"Vyplniť",noFields:"Žiadne vypĺňateľné polia.",formDone:"Hotovo. Hodnoty sú teraz vytlačené na strane.",outlookDesk:"Outlook (klasický)",sendHowPC:"Outlook (klasický): stiahne koncept e-mailu – otvorte ho a Outlook vytvorí nový e-mail s priloženým PDF. Zdieľať: Teams a ďalšie aplikácie Windows.",sendHowPCNoShare:"Outlook (klasický): stiahne koncept e-mailu – otvorte ho a Outlook vytvorí nový e-mail s priloženým PDF.",emlHint:"Otvorte stiahnutý súbor „{f}“: Outlook vytvorí nový e-mail s priloženým PDF."}
+hu:{appName:"PDF Eszköz",tagline:"Minden a saját eszközödön történik – a fájlok sehova nem kerülnek feltöltésre.",addFiles:"Fájlok hozzáadása",takePhoto:"Fotó készítése",signatures:"Aláírás / bélyegző",startOver:"Új kezdése",sure:"Biztos? Kattints újra",dropHint:"Húzd ide a PDF-eket vagy képeket, vagy használd a „Fájlok hozzáadása” gombot.",selected:"{n} kijelölve",selAll:"Mind",selNone:"Egyik sem",rotL:"Forgatás balra",rotR:"Forgatás jobbra",del:"Törlés",saveSelected:"Kijelöltek mentése",saveAll:"Mentés PDF-ként",split:"Szétválasztás",pagesInfo:"{n} oldal · {f} fájl",folderNone:"Letöltések",folderSet:"Mentési mappa kiválasztása",fileName:"Fájlnév",cancel:"Mégse",save:"Mentés",saveTo:"Mentés ide: {f}",saveToDl:"Mentés a Letöltések mappába",ready:"Kész a fájl",download:"Letöltés",share:"Megosztás",splitEach:"Minden oldal külön fájlba",splitRanges:"Tartományok szerint",splitN:"N oldalanként",pagesPerFile:"Oldal / fájl:",rangesPh:"pl. 1-3, 4-6, 7",asZip:"Egy ZIP fájlba",asSeparate:"Külön fájlokként (a mentési mappába)",willCreate:"{n} fájl készül.",badRange:"Hibás tartomány: {r}",working:"Feldolgozás…",saved:"Elmentve: {f}",savedN:"{n} fájl elmentve ide: {f}",noSel:"Előbb jelölj ki oldalakat.",pwErr:"„{f}” jelszóval védett, nem nyitható meg.",readErr:"„{f}” nem olvasható.",draw:"Rajzolás",upload:"Kép feltöltése",clearPad:"Újra",add:"Hozzáadás",removeBg:"Fehér háttér eltávolítása",chooseImage:"Kép kiválasztása",mySigs:"Aláírásaim, bélyegzőim",noSigs:"Még nincs aláírás. Rajzolj egyet vagy tölts fel képet.",remember:"Megjegyzés ezen az eszközön",rememberWarn:"Figyelem: bárki, aki ezt az eszközt használja, fel tudja használni.",forget:"Elfelejtés erről az eszközről",forgotten:"Az aláírások törölve erről az eszközről.",done:"Kész",placeTitle:"Oldal szerkesztése – {n}. oldal",placeHint:"Adj hozzá aláírást, szöveget vagy kiemelést. Húzd a helyére, a csúszkával (kiemelésnél a sarokkal) méretezd; × törli.",size:"Méret",place:"Elhelyezés",clearPageSigs:"Aláírások törlése erről az oldalról",needSig:"Előbb adj hozzá egy aláírást.",reorder:"Az oldalak sorrendje húzással módosítható.",reorderTouch:"Tartsd lenyomva, majd húzd az oldalt az átrendezéshez.",rotate:"Forgatás",sign:"Aláírás",remove:"Törlés",permDenied:"Nincs engedély a mappába írni – a Letöltésekbe mentem.",sfxMerged:"osszefuzott",sfxEdited:"szerkesztett",sfxSplit:"szetvalasztva",photo:"foto",shareFail:"A megosztás nem sikerült – használd a Letöltést.",undo:"Visszavonás",undone:"Visszavonva.",pagesDeleted:"{n} oldal törölve.",prev:"Előző",next:"Következő",addToPage:"Aláírás",flatten:"Kitölthető mezők véglegesítése (ajánlott)",flattenHint:"A fájlban kitölthető űrlapmezők vannak. Véglegesítve a beírt adatok biztosan megmaradnak, de utána már nem szerkeszthetők.",pageOf:"{n}. oldal / {m}",extras:"Oldalszám / vízjel",pageNumbers:"Oldalszámozás",position:"Hely",posBC:"Lent középen",posBR:"Lent jobbra",posBL:"Lent balra",posTR:"Fent jobbra",format:"Formátum",sizeS:"Kicsi",sizeM:"Közepes",sizeL:"Nagy",startAt:"Kezdő szám",skipFirst:"Az első oldalra ne kerüljön szám",watermark:"Vízjel",wmText:"Szöveg",layout:"Elrendezés",diag:"Átlósan",horiz:"Vízszintesen",color:"Szín",grey:"Szürke",red:"Piros",black:"Fekete",opacity:"Erősség",firstOnly:"Csak az első oldalon",extrasHint:"Mentéskor és szétválasztáskor is érvényes. Szétválasztásnál minden fájl a kezdő számtól számoz.",infoNum:"+ oldalszám",infoWm:"+ vízjel",sigShort:"Aláírás",extrasShort:"Szám / vízjel",scanTitle:"Szkennelés",corners:"Sarkok",result:"Eredmény",lookOriginal:"Eredeti",lookEnhanced:"Javított",lookGrey:"Szürke",lookBW:"Fekete-fehér",autoDetect:"Automatikus",fullImage:"Teljes kép",keepPhoto:"Megtartás fotóként",nextPage:"Következő oldal",cropTitle:"Vágás / kiegyenesítés",detectFail:"Nem találtam a lap szélét – húzd a sarkokat a helyükre.",send:"Küldés",sendSelected:"Kijelöltek küldése",message:"Üzenet (nem kötelező)",msgPh:"pl. Szia, csatolom a szállítólevelet.",sendHow:"A Megosztás gombbal válaszd ki az alkalmazást: Outlook, Teams, WhatsApp, Gmail…",sendNoShare:"Ez a böngésző nem tud közvetlenül megosztani. A fájl letöltődik és megnyílik egy új e-mail – csak húzd bele a fájlt.",dlMail:"Letöltés + e-mail",mailHint:"A fájl letöltődött – húzd bele az e-mailbe: {f}",mailBodyAttach:"Melléklet: {f}",shared:"Megosztva.",saveShort:"Mentés",smallFile:"Kisebb fájl (fotók és szkennelt oldalak tömörítése)",sizeIs:"Méret: {s}",stampTab:"Dátumbélyegző",stampLabel:"Szöveg",stampDefault:"Átvettem:",withDate:"Mai dátummal",blue:"Kék",frame:"Keret",presets:"Sablonok",saveAsPreset:"Mentés sablonként",presetName:"Sablon neve",pOffer:"Ajánlat",pConf:"Bizalmas",pCopy:"Másolat",pNone:"Nincs",presetSaved:"Sablon elmentve.",addText:"Szöveg",addHl:"Kiemelés",textDefault:"Megjegyzés",asJpg:"JPG kép",jpgMulti:"{n} oldal → {n} kép (PC-n ZIP-ben, telefonon egyben megosztható).",nFiles:"{n} fájl",formTitle:"Űrlap kitöltése",fillShort:"Kitöltés",noFields:"Nincs kitölthető mező.",formDone:"Kitöltve. A mezők értékei rákerültek az oldalra.",outlookDesk:"Outlook (klasszikus)",sendHowPC:"Outlook (klasszikus): letölt egy levéltervezetet – nyisd meg, és az Outlook új levelet nyit, benne a PDF-fel. Megosztás: Teams és más Windows-alkalmazások.",sendHowPCNoShare:"Outlook (klasszikus): letölt egy levéltervezetet – nyisd meg, és az Outlook új levelet nyit, benne a PDF-fel.",emlHint:"Nyisd meg a letöltött „{f}” fájlt: az Outlook új levelet nyit, benne a PDF-fel.",addRed:"Kitakarás",redHint:"Mentéskor a takart tartalom ténylegesen törlődik – az oldal képpé alakul.",duplicate:"Duplikálás",blankAfter:"Üres oldal",moveTo:"Áthelyezés",moveToPos:"Új helye (oldalszám):",moveGo:"Áthelyezés",moveHint:"{n} kijelölt oldal kerül erre a helyre (1–{m}).",moved:"Áthelyezve a(z) {n}. helyre.",cropMargins:"Margók levágása",cropHint:"Húzd a keret sarkait, vagy kérd az automatikus felismerést. A levágott rész nem jelenik meg, de az eredeti tartalom nem sérül.",cropAll:"Mind a(z) {n} kijelölt oldalra",fullPage:"Teljes oldal",apply:"Alkalmaz",cropped:"{n} oldal levágva.",cropNothing:"Nem találtam tartalmat az oldalon.",blankPage:"(üres oldal)",blankAdded:"Üres oldal beszúrva: {n}. oldal.",duplicated:"{n} oldal duplikálva.",suggested:"Javasolt név:",useIt:"Használom",searchPh:"Keresés a szövegben…",hitsN:"{n} találat, {p} oldalon",noHits:"Nincs találat (szkennelt oldalakon nincs kereshető szöveg)",hitOf:"{i}. / {n} találat",batch:"Több fájl egyenként",batchShort:"Több fájl",batchHint:"Minden fájl külön kerül feldolgozásra, ugyanazokkal a beállításokkal. Az eredmény egy ZIP-ben (vagy a mentési mappában) lesz.",chooseFiles:"Fájlok kiválasztása",bSmart:"Okos fájlnév a tartalomból (ha felismerhető)",bExtras:"Oldalszám / vízjel a jelenlegi beállítással",bExtrasOff:"jelenleg nincs beállítva",process:"Feldolgozás",sfxBatch:"feldolgozva",whatsNew:"Újdonságok – {v}"},
+en:{appName:"PDF Tool",tagline:"Everything happens on your device – files are never uploaded anywhere.",addFiles:"Add files",takePhoto:"Take photo",signatures:"Signature / stamp",startOver:"Start over",sure:"Sure? Click again",dropHint:"Drop PDFs or images here, or use the “Add files” button.",selected:"{n} selected",selAll:"All",selNone:"None",rotL:"Rotate left",rotR:"Rotate right",del:"Delete",saveSelected:"Save selected",saveAll:"Save as PDF",split:"Split",pagesInfo:"{n} pages · {f} files",folderNone:"Downloads",folderSet:"Choose save folder",fileName:"File name",cancel:"Cancel",save:"Save",saveTo:"Saving to: {f}",saveToDl:"Saving to Downloads",ready:"File ready",download:"Download",share:"Share",splitEach:"Each page as a separate file",splitRanges:"By ranges",splitN:"Every N pages",pagesPerFile:"Pages per file:",rangesPh:"e.g. 1-3, 4-6, 7",asZip:"As one ZIP file",asSeparate:"As separate files (into the save folder)",willCreate:"{n} files will be created.",badRange:"Invalid range: {r}",working:"Working…",saved:"Saved: {f}",savedN:"{n} files saved to: {f}",noSel:"Select pages first.",pwErr:"“{f}” is password-protected and can't be opened.",readErr:"“{f}” can't be read.",draw:"Draw",upload:"Upload image",clearPad:"Clear",add:"Add",removeBg:"Remove white background",chooseImage:"Choose image",mySigs:"My signatures and stamps",noSigs:"No signature yet. Draw one or upload an image.",remember:"Remember on this device",rememberWarn:"Note: anyone using this device will be able to use it.",forget:"Forget on this device",forgotten:"Signatures removed from this device.",done:"Done",placeTitle:"Edit page {n}",placeHint:"Add a signature, text or highlight. Drag into place, resize with the slider (highlight: with the corner); × removes it.",size:"Size",place:"Place",clearPageSigs:"Remove signatures from this page",needSig:"Add a signature first.",reorder:"Drag pages to change their order.",reorderTouch:"Press and hold a page, then drag to reorder.",rotate:"Rotate",sign:"Sign",remove:"Delete",permDenied:"No permission to write to the folder – saving to Downloads.",sfxMerged:"merged",sfxEdited:"edited",sfxSplit:"split",photo:"photo",shareFail:"Sharing failed – use Download instead.",undo:"Undo",undone:"Undone.",pagesDeleted:"{n} page(s) deleted.",prev:"Previous",next:"Next",addToPage:"Signature",flatten:"Lock fillable form fields (recommended)",flattenHint:"This file has fillable form fields. Locking them keeps the typed-in data safe, but they can't be edited afterwards.",pageOf:"Page {n} / {m}",extras:"Page numbers / watermark",pageNumbers:"Page numbers",position:"Position",posBC:"Bottom centre",posBR:"Bottom right",posBL:"Bottom left",posTR:"Top right",format:"Format",sizeS:"Small",sizeM:"Medium",sizeL:"Large",startAt:"Start at",skipFirst:"No number on the first page",watermark:"Watermark",wmText:"Text",layout:"Layout",diag:"Diagonal",horiz:"Horizontal",color:"Colour",grey:"Grey",red:"Red",black:"Black",opacity:"Strength",firstOnly:"First page only",extrasHint:"Applied when saving and when splitting. Split files are each numbered from the start number.",infoNum:"+ page numbers",infoWm:"+ watermark",sigShort:"Signature",extrasShort:"No. / watermark",scanTitle:"Scan",corners:"Corners",result:"Result",lookOriginal:"Original",lookEnhanced:"Enhanced",lookGrey:"Greyscale",lookBW:"Black & white",autoDetect:"Auto",fullImage:"Whole image",keepPhoto:"Keep as photo",nextPage:"Next page",cropTitle:"Crop / straighten",detectFail:"Couldn't find the page edges – drag the corners into place.",send:"Send",sendSelected:"Send selected",message:"Message (optional)",msgPh:"e.g. Hi, please find the delivery note attached.",sendHow:"Tap Share and pick the app: Outlook, Teams, WhatsApp, Gmail…",sendNoShare:"This browser can't share directly. The file will be downloaded and a new email opened – just drag the file in.",dlMail:"Download + email",mailHint:"The file was downloaded – drag it into the email: {f}",mailBodyAttach:"Attachment: {f}",shared:"Shared.",saveShort:"Save",smallFile:"Smaller file (compress photos and scanned pages)",sizeIs:"Size: {s}",stampTab:"Date stamp",stampLabel:"Text",stampDefault:"Received:",withDate:"With today's date",blue:"Blue",frame:"Frame",presets:"Templates",saveAsPreset:"Save as template",presetName:"Template name",pOffer:"Quotation",pConf:"Confidential",pCopy:"Copy",pNone:"None",presetSaved:"Template saved.",addText:"Text",addHl:"Highlight",textDefault:"Note",asJpg:"JPG image",jpgMulti:"{n} pages → {n} images (ZIP on PC, shared together on phones).",nFiles:"{n} files",formTitle:"Fill in form",fillShort:"Fill in",noFields:"No fillable fields.",formDone:"Done. The values are now printed on the page.",outlookDesk:"Outlook (classic)",sendHowPC:"Outlook (classic): downloads an email draft – open it and Outlook starts a new email with the PDF attached. Share: Teams and other Windows apps.",sendHowPCNoShare:"Outlook (classic): downloads an email draft – open it and Outlook starts a new email with the PDF attached.",emlHint:"Open the downloaded “{f}”: Outlook starts a new email with the PDF attached.",addRed:"Redact",redHint:"When saving, the covered content is really removed – the page becomes an image.",duplicate:"Duplicate",blankAfter:"Blank page",moveTo:"Move",moveToPos:"New position (page number):",moveGo:"Move",moveHint:"{n} selected page(s) will be moved to this position (1–{m}).",moved:"Moved to position {n}.",cropMargins:"Crop margins",cropHint:"Drag the frame corners or use auto-detect. The cropped area is hidden; the original content is not damaged.",cropAll:"Apply to all {n} selected pages",fullPage:"Whole page",apply:"Apply",cropped:"{n} page(s) cropped.",cropNothing:"No content found on the page.",blankPage:"(blank page)",blankAdded:"Blank page inserted as page {n}.",duplicated:"{n} page(s) duplicated.",suggested:"Suggested name:",useIt:"Use it",searchPh:"Search in text…",hitsN:"{n} hits on {p} page(s)",noHits:"No hits (scanned pages have no searchable text)",hitOf:"Hit {i} of {n}",batch:"Many files one by one",batchShort:"Many files",batchHint:"Each file is processed separately with the same settings. The results come as one ZIP (or into the save folder).",chooseFiles:"Choose files",bSmart:"Smart file name from the content (when recognisable)",bExtras:"Page numbers / watermark with the current settings",bExtrasOff:"currently not set",process:"Process",sfxBatch:"processed",whatsNew:"What's new – {v}"},
+cs:{appName:"PDF nástroj",tagline:"Vše probíhá ve vašem zařízení – soubory se nikam nenahrávají.",addFiles:"Přidat soubory",takePhoto:"Vyfotit",signatures:"Podpis / razítko",startOver:"Začít znovu",sure:"Opravdu? Klikněte znovu",dropHint:"Přetáhněte sem PDF nebo obrázky, nebo použijte tlačítko „Přidat soubory“.",selected:"Vybráno: {n}",selAll:"Vše",selNone:"Nic",rotL:"Otočit doleva",rotR:"Otočit doprava",del:"Smazat",saveSelected:"Uložit vybrané",saveAll:"Uložit jako PDF",split:"Rozdělit",pagesInfo:"Stran: {n} · souborů: {f}",folderNone:"Stažené soubory",folderSet:"Vybrat složku pro ukládání",fileName:"Název souboru",cancel:"Zrušit",save:"Uložit",saveTo:"Ukládá se do: {f}",saveToDl:"Ukládá se do Stažených souborů",ready:"Soubor je připraven",download:"Stáhnout",share:"Sdílet",splitEach:"Každá stránka zvlášť",splitRanges:"Podle rozsahů",splitN:"Po N stránkách",pagesPerFile:"Stran na soubor:",rangesPh:"např. 1-3, 4-6, 7",asZip:"Jako jeden soubor ZIP",asSeparate:"Jako samostatné soubory (do složky)",willCreate:"Vytvoří se souborů: {n}.",badRange:"Neplatný rozsah: {r}",working:"Zpracovávám…",saved:"Uloženo: {f}",savedN:"Uloženo souborů: {n} do: {f}",noSel:"Nejprve vyberte stránky.",pwErr:"„{f}“ je chráněn heslem a nelze jej otevřít.",readErr:"„{f}“ nelze přečíst.",draw:"Nakreslit",upload:"Nahrát obrázek",clearPad:"Vymazat",add:"Přidat",removeBg:"Odstranit bílé pozadí",chooseImage:"Vybrat obrázek",mySigs:"Moje podpisy a razítka",noSigs:"Zatím žádný podpis. Nakreslete jej nebo nahrajte obrázek.",remember:"Zapamatovat v tomto zařízení",rememberWarn:"Pozor: kdokoli, kdo používá toto zařízení, jej bude moci použít.",forget:"Zapomenout v tomto zařízení",forgotten:"Podpisy byly z tohoto zařízení odstraněny.",done:"Hotovo",placeTitle:"Úprava strany {n}",placeHint:"Přidejte podpis, text nebo zvýraznění. Přetáhněte na místo, velikost upravte posuvníkem (zvýraznění rohem); × odebere.",size:"Velikost",place:"Umístit",clearPageSigs:"Odebrat podpisy z této stránky",needSig:"Nejprve přidejte podpis.",reorder:"Pořadí stránek změníte přetažením.",reorderTouch:"Podržte stránku a přetáhněte ji na nové místo.",rotate:"Otočit",sign:"Podepsat",remove:"Smazat",permDenied:"Chybí oprávnění zapisovat do složky – ukládám do Stažených souborů.",sfxMerged:"slouceno",sfxEdited:"upraveno",sfxSplit:"rozdeleno",photo:"foto",shareFail:"Sdílení se nezdařilo – použijte Stáhnout.",undo:"Zpět",undone:"Vráceno zpět.",pagesDeleted:"Smazáno stran: {n}.",prev:"Předchozí",next:"Další",addToPage:"Podpis",flatten:"Uzamknout vyplnitelná pole (doporučeno)",flattenHint:"Soubor obsahuje vyplnitelná pole formuláře. Po uzamčení zůstanou vyplněné údaje zachovány, ale už je nelze upravovat.",pageOf:"Strana {n} / {m}",extras:"Čísla stran / vodoznak",pageNumbers:"Číslování stran",position:"Umístění",posBC:"Dole uprostřed",posBR:"Dole vpravo",posBL:"Dole vlevo",posTR:"Nahoře vpravo",format:"Formát",sizeS:"Malá",sizeM:"Střední",sizeL:"Velká",startAt:"Začít od",skipFirst:"Bez čísla na první straně",watermark:"Vodoznak",wmText:"Text",layout:"Rozvržení",diag:"Úhlopříčně",horiz:"Vodorovně",color:"Barva",grey:"Šedá",red:"Červená",black:"Černá",opacity:"Sytost",firstOnly:"Jen na první straně",extrasHint:"Použije se při ukládání i rozdělení. Při rozdělení se každý soubor čísluje od počátečního čísla.",infoNum:"+ čísla stran",infoWm:"+ vodoznak",sigShort:"Podpis",extrasShort:"Čísla / vodoznak",scanTitle:"Skenování",corners:"Rohy",result:"Výsledek",lookOriginal:"Původní",lookEnhanced:"Vylepšené",lookGrey:"Šedé",lookBW:"Černobílé",autoDetect:"Automaticky",fullImage:"Celý obrázek",keepPhoto:"Ponechat jako fotku",nextPage:"Další strana",cropTitle:"Oříznout / vyrovnat",detectFail:"Okraje stránky se nepodařilo najít – přetáhněte rohy na místo.",send:"Odeslat",sendSelected:"Odeslat vybrané",message:"Zpráva (nepovinné)",msgPh:"např. Dobrý den, v příloze posílám dodací list.",sendHow:"Klepněte na Sdílet a vyberte aplikaci: Outlook, Teams, WhatsApp, Gmail…",sendNoShare:"Tento prohlížeč neumí sdílet přímo. Soubor se stáhne a otevře se nový e-mail – stačí do něj soubor přetáhnout.",dlMail:"Stáhnout + e-mail",mailHint:"Soubor byl stažen – přetáhněte jej do e-mailu: {f}",mailBodyAttach:"Příloha: {f}",shared:"Sdíleno.",saveShort:"Uložit",smallFile:"Menší soubor (komprese fotek a skenovaných stran)",sizeIs:"Velikost: {s}",stampTab:"Datumové razítko",stampLabel:"Text",stampDefault:"Převzato:",withDate:"S dnešním datem",blue:"Modrá",frame:"Rámeček",presets:"Šablony",saveAsPreset:"Uložit jako šablonu",presetName:"Název šablony",pOffer:"Nabídka",pConf:"Důvěrné",pCopy:"Kopie",pNone:"Žádná",presetSaved:"Šablona uložena.",addText:"Text",addHl:"Zvýraznění",textDefault:"Poznámka",asJpg:"Obrázek JPG",jpgMulti:"{n} stran → {n} obrázků (na PC v ZIP, na telefonu sdílené najednou).",nFiles:"Souborů: {n}",formTitle:"Vyplnit formulář",fillShort:"Vyplnit",noFields:"Žádná vyplnitelná pole.",formDone:"Hotovo. Hodnoty jsou nyní vytištěny na stránce.",outlookDesk:"Outlook (klasický)",sendHowPC:"Outlook (klasický): stáhne koncept e-mailu – otevřete jej a Outlook vytvoří nový e-mail s přiloženým PDF. Sdílet: Teams a další aplikace Windows.",sendHowPCNoShare:"Outlook (klasický): stáhne koncept e-mailu – otevřete jej a Outlook vytvoří nový e-mail s přiloženým PDF.",emlHint:"Otevřete stažený soubor „{f}“: Outlook vytvoří nový e-mail s přiloženým PDF.",addRed:"Začernit",redHint:"Při uložení se zakrytý obsah skutečně odstraní – stránka se převede na obrázek.",duplicate:"Duplikovat",blankAfter:"Prázdná stránka",moveTo:"Přesunout",moveToPos:"Nová pozice (číslo stránky):",moveGo:"Přesunout",moveHint:"Vybrané stránky ({n}) se přesunou na tuto pozici (1–{m}).",moved:"Přesunuto na pozici {n}.",cropMargins:"Oříznout okraje",cropHint:"Táhněte rohy rámečku nebo použijte automatické rozpoznání. Oříznutá část se nezobrazí, původní obsah se nepoškodí.",cropAll:"Použít na všech {n} vybraných stránek",fullPage:"Celá stránka",apply:"Použít",cropped:"Oříznuto stránek: {n}.",cropNothing:"Na stránce nebyl nalezen obsah.",blankPage:"(prázdná stránka)",blankAdded:"Prázdná stránka vložena jako strana {n}.",duplicated:"Duplikováno stránek: {n}.",suggested:"Navržený název:",useIt:"Použít",searchPh:"Hledat v textu…",hitsN:"Výsledků: {n}, na stránkách: {p}",noHits:"Žádné výsledky (skenované stránky nemají prohledávatelný text)",hitOf:"Výsledek {i} z {n}",batch:"Více souborů jednotlivě",batchShort:"Více souborů",batchHint:"Každý soubor se zpracuje zvlášť se stejným nastavením. Výsledek bude v jednom ZIP (nebo ve složce).",chooseFiles:"Vybrat soubory",bSmart:"Chytrý název podle obsahu (pokud jej lze rozpoznat)",bExtras:"Čísla stran / vodoznak podle aktuálního nastavení",bExtrasOff:"momentálně nenastaveno",process:"Zpracovat",sfxBatch:"zpracovano",whatsNew:"Novinky – {v}"},
+sk:{appName:"PDF nástroj",tagline:"Všetko prebieha vo vašom zariadení – súbory sa nikam nenahrávajú.",addFiles:"Pridať súbory",takePhoto:"Odfotiť",signatures:"Podpis / pečiatka",startOver:"Začať odznova",sure:"Naozaj? Kliknite znova",dropHint:"Presuňte sem PDF alebo obrázky, alebo použite tlačidlo „Pridať súbory“.",selected:"Vybrané: {n}",selAll:"Všetko",selNone:"Nič",rotL:"Otočiť doľava",rotR:"Otočiť doprava",del:"Odstrániť",saveSelected:"Uložiť vybrané",saveAll:"Uložiť ako PDF",split:"Rozdeliť",pagesInfo:"Strán: {n} · súborov: {f}",folderNone:"Stiahnuté súbory",folderSet:"Vybrať priečinok na ukladanie",fileName:"Názov súboru",cancel:"Zrušiť",save:"Uložiť",saveTo:"Ukladá sa do: {f}",saveToDl:"Ukladá sa do Stiahnutých súborov",ready:"Súbor je pripravený",download:"Stiahnuť",share:"Zdieľať",splitEach:"Každá strana samostatne",splitRanges:"Podľa rozsahov",splitN:"Po N stranách",pagesPerFile:"Strán na súbor:",rangesPh:"napr. 1-3, 4-6, 7",asZip:"Ako jeden súbor ZIP",asSeparate:"Ako samostatné súbory (do priečinka)",willCreate:"Vytvorí sa súborov: {n}.",badRange:"Neplatný rozsah: {r}",working:"Spracúvam…",saved:"Uložené: {f}",savedN:"Uložené súbory: {n} do: {f}",noSel:"Najprv vyberte strany.",pwErr:"„{f}“ je chránený heslom a nedá sa otvoriť.",readErr:"„{f}“ sa nedá prečítať.",draw:"Nakresliť",upload:"Nahrať obrázok",clearPad:"Vymazať",add:"Pridať",removeBg:"Odstrániť biele pozadie",chooseImage:"Vybrať obrázok",mySigs:"Moje podpisy a pečiatky",noSigs:"Zatiaľ žiadny podpis. Nakreslite ho alebo nahrajte obrázok.",remember:"Zapamätať v tomto zariadení",rememberWarn:"Pozor: ktokoľvek, kto používa toto zariadenie, ho bude môcť použiť.",forget:"Zabudnúť v tomto zariadení",forgotten:"Podpisy boli z tohto zariadenia odstránené.",done:"Hotovo",placeTitle:"Úprava strany {n}",placeHint:"Pridajte podpis, text alebo zvýraznenie. Presuňte na miesto, veľkosť upravte posuvníkom (zvýraznenie rohom); × odstráni.",size:"Veľkosť",place:"Umiestniť",clearPageSigs:"Odstrániť podpisy z tejto strany",needSig:"Najprv pridajte podpis.",reorder:"Poradie strán zmeníte presunutím.",reorderTouch:"Podržte stranu a presuňte ju na nové miesto.",rotate:"Otočiť",sign:"Podpísať",remove:"Odstrániť",permDenied:"Chýba povolenie zapisovať do priečinka – ukladám do Stiahnutých súborov.",sfxMerged:"zlucene",sfxEdited:"upravene",sfxSplit:"rozdelene",photo:"foto",shareFail:"Zdieľanie zlyhalo – použite Stiahnuť.",undo:"Späť",undone:"Vrátené späť.",pagesDeleted:"Odstránené strany: {n}.",prev:"Predchádzajúca",next:"Ďalšia",addToPage:"Podpis",flatten:"Uzamknúť vypĺňateľné polia (odporúčané)",flattenHint:"Súbor obsahuje vypĺňateľné polia formulára. Po uzamknutí zostanú vyplnené údaje zachované, ale už sa nedajú upravovať.",pageOf:"Strana {n} / {m}",extras:"Čísla strán / vodoznak",pageNumbers:"Číslovanie strán",position:"Umiestnenie",posBC:"Dole v strede",posBR:"Dole vpravo",posBL:"Dole vľavo",posTR:"Hore vpravo",format:"Formát",sizeS:"Malé",sizeM:"Stredné",sizeL:"Veľké",startAt:"Začať od",skipFirst:"Bez čísla na prvej strane",watermark:"Vodoznak",wmText:"Text",layout:"Rozloženie",diag:"Uhlopriečne",horiz:"Vodorovne",color:"Farba",grey:"Sivá",red:"Červená",black:"Čierna",opacity:"Sýtosť",firstOnly:"Len na prvej strane",extrasHint:"Použije sa pri ukladaní aj rozdelení. Pri rozdelení sa každý súbor čísluje od počiatočného čísla.",infoNum:"+ čísla strán",infoWm:"+ vodoznak",sigShort:"Podpis",extrasShort:"Čísla / vodoznak",scanTitle:"Skenovanie",corners:"Rohy",result:"Výsledok",lookOriginal:"Pôvodné",lookEnhanced:"Vylepšené",lookGrey:"Sivé",lookBW:"Čiernobiele",autoDetect:"Automaticky",fullImage:"Celý obrázok",keepPhoto:"Ponechať ako fotku",nextPage:"Ďalšia strana",cropTitle:"Orezať / vyrovnať",detectFail:"Okraje strany sa nepodarilo nájsť – presuňte rohy na miesto.",send:"Odoslať",sendSelected:"Odoslať vybrané",message:"Správa (nepovinné)",msgPh:"napr. Dobrý deň, v prílohe posielam dodací list.",sendHow:"Ťuknite na Zdieľať a vyberte aplikáciu: Outlook, Teams, WhatsApp, Gmail…",sendNoShare:"Tento prehliadač nevie zdieľať priamo. Súbor sa stiahne a otvorí sa nový e-mail – stačí doň súbor presunúť.",dlMail:"Stiahnuť + e-mail",mailHint:"Súbor bol stiahnutý – presuňte ho do e-mailu: {f}",mailBodyAttach:"Príloha: {f}",shared:"Zdieľané.",saveShort:"Uložiť",smallFile:"Menší súbor (kompresia fotiek a skenovaných strán)",sizeIs:"Veľkosť: {s}",stampTab:"Dátumová pečiatka",stampLabel:"Text",stampDefault:"Prevzaté:",withDate:"S dnešným dátumom",blue:"Modrá",frame:"Rámik",presets:"Šablóny",saveAsPreset:"Uložiť ako šablónu",presetName:"Názov šablóny",pOffer:"Ponuka",pConf:"Dôverné",pCopy:"Kópia",pNone:"Žiadna",presetSaved:"Šablóna uložená.",addText:"Text",addHl:"Zvýraznenie",textDefault:"Poznámka",asJpg:"Obrázok JPG",jpgMulti:"{n} strán → {n} obrázkov (na PC v ZIP, na telefóne zdieľané naraz).",nFiles:"Súborov: {n}",formTitle:"Vyplniť formulár",fillShort:"Vyplniť",noFields:"Žiadne vypĺňateľné polia.",formDone:"Hotovo. Hodnoty sú teraz vytlačené na strane.",outlookDesk:"Outlook (klasický)",sendHowPC:"Outlook (klasický): stiahne koncept e-mailu – otvorte ho a Outlook vytvorí nový e-mail s priloženým PDF. Zdieľať: Teams a ďalšie aplikácie Windows.",sendHowPCNoShare:"Outlook (klasický): stiahne koncept e-mailu – otvorte ho a Outlook vytvorí nový e-mail s priloženým PDF.",emlHint:"Otvorte stiahnutý súbor „{f}“: Outlook vytvorí nový e-mail s priloženým PDF.",addRed:"Začierniť",redHint:"Pri uložení sa zakrytý obsah naozaj odstráni – strana sa prevedie na obrázok.",duplicate:"Duplikovať",blankAfter:"Prázdna strana",moveTo:"Presunúť",moveToPos:"Nová pozícia (číslo strany):",moveGo:"Presunúť",moveHint:"Vybrané strany ({n}) sa presunú na túto pozíciu (1–{m}).",moved:"Presunuté na pozíciu {n}.",cropMargins:"Orezať okraje",cropHint:"Ťahajte rohy rámčeka alebo použite automatické rozpoznanie. Orezaná časť sa nezobrazí, pôvodný obsah sa nepoškodí.",cropAll:"Použiť na všetkých {n} vybraných stranách",fullPage:"Celá strana",apply:"Použiť",cropped:"Orezané strany: {n}.",cropNothing:"Na strane sa nenašiel obsah.",blankPage:"(prázdna strana)",blankAdded:"Prázdna strana vložená ako strana {n}.",duplicated:"Duplikované strany: {n}.",suggested:"Navrhnutý názov:",useIt:"Použiť",searchPh:"Hľadať v texte…",hitsN:"Výsledky: {n}, na stranách: {p}",noHits:"Žiadne výsledky (skenované strany nemajú prehľadávateľný text)",hitOf:"Výsledok {i} z {n}",batch:"Viac súborov jednotlivo",batchShort:"Viac súborov",batchHint:"Každý súbor sa spracuje samostatne s rovnakým nastavením. Výsledok bude v jednom ZIP (alebo v priečinku).",chooseFiles:"Vybrať súbory",bSmart:"Chytrý názov podľa obsahu (ak sa dá rozpoznať)",bExtras:"Čísla strán / vodoznak podľa aktuálneho nastavenia",bExtrasOff:"momentálne nenastavené",process:"Spracovať",sfxBatch:"spracovane",whatsNew:"Novinky – {v}"}
 };
 const store = {
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
@@ -561,6 +651,7 @@ let lang = store.get('pdfe_lang') || (()=>{
   const l=(navigator.language||'en').slice(0,2).toLowerCase();
   return ({hu:'hu',cs:'cs',sk:'sk'})[l] || 'en';
 })();
+const HELP_TITLES={hu:'Súgó',en:'Help',cs:'Nápověda',sk:'Pomocník'};
 const t = (k, v={}) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_,x)=> v[x] ?? '');
 
 /* ---------- environment ---------- */
@@ -584,7 +675,10 @@ function applyLang(){
   $('#lang').value = lang;
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   document.title = t('appName');
-  $('#rangesIn').placeholder = t('rangesPh');
+  $('#rangesIn').placeholder = t('rangesPh'); if($('#searchIn')) $('#searchIn').placeholder=t('searchPh');
+  const TT={rotL:'rotL',rotR:'rotR',del:'del',dup:'duplicate',blank:'blankAfter',move:'moveTo',crop:'cropMargins'};
+  document.querySelectorAll('[data-sel]').forEach(b=>{ const k=TT[b.dataset.sel]; if(k){ b.title=t(k); b.setAttribute('aria-label',t(k)); } });
+  if($('#helpBtn')) $('#helpBtn').title=(HELP_TITLES[lang]||'Help');
   $('#reorderHint').textContent = isTouch ? t('reorderTouch') : t('reorder');
   updateFolderUI(); refreshGridLabels(); updateBars();
 }
@@ -942,7 +1036,7 @@ async function addFiles(files, opts={}){
       const src = sources.push({name, bytes, doc:L.doc, lib:L.lib, hasForm:L.hasForm, libFlat:null, photo, ver:0}) - 1;
       for(let i=0;i<L.doc.numPages;i++){
         const pg = await L.doc.getPage(i+1);
-        pages.push({id:uid++, src, idx:i, baseRot:pg.rotate||0, rot:0, view:pg.view.slice(), sel:false, sigs:[]});
+        pages.push({id:uid++, src, idx:i, baseRot:pg.rotate||0, rot:0, view:pg.view.slice(), full:pg.view.slice(), sel:false, sigs:[]});
       }
       renderGrid();
     }
@@ -960,7 +1054,7 @@ async function recrop(p){
     try{ s.doc.destroy(); }catch(e){}
     Object.assign(s,{bytes, doc:L.doc, lib:L.lib, hasForm:false, libFlat:null, photo:res.st, ver:(s.ver||0)+1});
     const pg = await L.doc.getPage(1);
-    pages.filter(x=>x.src===p.src).forEach(x=>{ x.view=pg.view.slice(); x.baseRot=pg.rotate||0; });
+    pages.filter(x=>x.src===p.src).forEach(x=>{ x.view=pg.view.slice(); x.full=pg.view.slice(); x.baseRot=pg.rotate||0; });
   } finally { busy(false); }
   renderGrid();
   if($('#pv').classList.contains('show')) renderPreview();
@@ -981,9 +1075,21 @@ function boxAt(box, from, to){ let b={...box}; let d=((to-from)%360+360)%360; wh
 const imgCache = new Map();
 function sigImg(url){ let im=imgCache.get(url); if(!im){ im=new Image(); im.src=url; imgCache.set(url,im); } return im; }
 async function sigImgsReady(list){ await Promise.all(list.filter(s=>s.url).map(s=>{ const im=sigImg(s.url); return im.complete ? null : new Promise(r=>{ im.addEventListener('load',r,{once:true}); im.addEventListener('error',r,{once:true}); }); })); }
+const isRect = s => s.kind==='hl' || s.kind==='red';
+// crop region of the page (in the unrotated frame, relative to the full page), or null
+function cropRegion(p){
+  const f=p.full||p.view, v=p.view; if(!f || (f[0]===v[0]&&f[1]===v[1]&&f[2]===v[2]&&f[3]===v[3])) return null;
+  const FW=f[2]-f[0], FH=f[3]-f[1];
+  return {nx:(v[0]-f[0])/FW, ny:(f[3]-v[3])/FH, nw:(v[2]-v[0])/FW, nh:(v[3]-v[1])/FH};
+}
+function cropCanvas(src, reg){ // reg in the canvas' own frame (normalized)
+  const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(reg.nw*src.width)); c.height=Math.max(1,Math.round(reg.nh*src.height));
+  c.getContext('2d').drawImage(src, -Math.round(reg.nx*src.width), -Math.round(reg.ny*src.height)); return c;
+}
 function drawSigsOn(ctx, p, W, H){
   const R = totalRot(p);
   for(const s of p.sigs){
+    if(s.kind==='red'){ const b=boxAt(s.box, s.r, R); ctx.fillStyle='#000'; ctx.fillRect(b.nx*W, b.ny*H, b.nw*W, b.nh*H); continue; }
     if(s.kind==='hl'){ const b=boxAt(s.box, s.r, R); ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.fillStyle='rgba(255,226,0,0.45)'; ctx.fillRect(b.nx*W, b.ny*H, b.nw*W, b.nh*H); ctx.restore(); continue; }
     const b = boxAt(s.box, s.r, R), d = ((R-s.r)%360+360)%360, im = sigImg(s.url);
     if(!im.complete || !im.naturalWidth) continue;
@@ -992,22 +1098,34 @@ function drawSigsOn(ctx, p, W, H){
     ctx.drawImage(im, -w/2, -h/2, w, h); ctx.restore();
   }
 }
-async function renderPageTo(p, canvas, fitW, fitH, quality=1){
+async function renderPageTo(p, canvas, fitW, fitH, quality=1, opts={}){
   const pg = await sources[p.src].doc.getPage(p.idx+1);
   const rotation = totalRot(p);
   const v1 = pg.getViewport({scale:1, rotation});
-  const css = Math.min(fitW/v1.width, fitH/v1.height);
+  const reg0 = cropRegion(p), reg = reg0 ? boxAt(reg0, 0, rotation) : {nx:0,ny:0,nw:1,nh:1};
+  const visW = v1.width*reg.nw, visH = v1.height*reg.nh;
+  const css = Math.min(fitW/visW, fitH/visH);
   const dpr = Math.min(2, devicePixelRatio||1) * quality;
   let scale = css*dpr; const maxDim = 4096; scale = Math.min(scale, maxDim/Math.max(v1.width, v1.height));
   const vp = pg.getViewport({scale, rotation});
-  const tmp = document.createElement('canvas'); tmp.width=Math.ceil(vp.width); tmp.height=Math.ceil(vp.height);
+  let tmp = document.createElement('canvas'); tmp.width=Math.ceil(vp.width); tmp.height=Math.ceil(vp.height);
+  await pg.render({canvasContext:tmp.getContext('2d'), canvas:tmp, viewport:vp}).promise;
+  if(opts.hits && opts.hits.length) drawHits(tmp.getContext('2d'), vp, opts.hits, opts.hitCur);
+  if(reg0) tmp = cropCanvas(tmp, reg);
   const tctx = tmp.getContext('2d');
-  await pg.render({canvasContext:tctx, canvas:tmp, viewport:vp}).promise;
   const pi = pages.indexOf(p);
-  if(pi>=0 && extrasActive()){ if(wantsWm(pi)) await wmReady(); drawExtrasOn(tctx, p, tmp.width, tmp.height, pi, pages.length); }
-  if(p.sigs.length){ await sigImgsReady(p.sigs); drawSigsOn(tctx, p, tmp.width, tmp.height); }
+  if(opts.extras!==false && pi>=0 && extrasActive()){ if(wantsWm(pi)) await wmReady(); drawExtrasOn(tctx, p, tmp.width, tmp.height, pi, pages.length); }
+  if(opts.items!==false && p.sigs.length){ await sigImgsReady(p.sigs); drawSigsOn(tctx, p, tmp.width, tmp.height); }
   canvas.width=tmp.width; canvas.height=tmp.height; canvas.getContext('2d').drawImage(tmp,0,0);
-  return {cssW: v1.width*css, cssH: v1.height*css};
+  return {cssW: visW*css, cssH: visH*css};
+}
+function drawHits(ctx, vp, hits, cur){
+  const T=vp.transform, tp=(x,y)=>[T[0]*x+T[2]*y+T[4], T[1]*x+T[3]*y+T[5]];
+  for(const h of hits){
+    const [x1,y1]=tp(h.x, h.y-h.h*0.25), [x2,y2]=tp(h.x+h.w, h.y+h.h*0.95);
+    ctx.save(); ctx.globalCompositeOperation='multiply'; ctx.fillStyle = h===cur ? 'rgba(255,140,0,0.65)' : 'rgba(255,226,0,0.55)';
+    ctx.fillRect(Math.min(x1,x2), Math.min(y1,y2), Math.abs(x2-x1), Math.abs(y2-y1)); ctx.restore();
+  }
 }
 
 /* ---------- page numbers & watermark ---------- */
@@ -1160,7 +1278,7 @@ const grid = $('#grid');
 const cards = new Map();
 function makeCard(p){
   const el = document.createElement('div'); el.className='card'; el.dataset.id=p.id;
-  el.innerHTML = '<div class="thumb"><span class="loading">…</span><canvas></canvas><button class="zoom" type="button" data-a="zoom">⤢</button><button class="cropb" type="button" data-a="crop">✂</button><button class="formb" type="button" data-a="form">▤</button></div><div class="check">✓</div><span class="sigbadge">✍</span>'+
+  el.innerHTML = '<div class="thumb"><span class="loading">…</span><canvas></canvas><span class="hitbadge"></span><button class="zoom" type="button" data-a="zoom">⤢</button><button class="cropb" type="button" data-a="crop">✂</button><button class="formb" type="button" data-a="form">▤</button></div><div class="check">✓</div><span class="sigbadge">✍</span>'+
     '<div class="meta"><span class="num"></span><span class="fname"></span></div>'+
     '<div class="acts"><button type="button" data-a="rot">↻</button><button type="button" data-a="sign">✍</button><button type="button" data-a="del">✕</button></div>';
   return el;
@@ -1180,6 +1298,7 @@ function renderGrid(){
     el.querySelector('.cropb').title = t('cropTitle');
     el.querySelector('.sigbadge').textContent = '✍ '+p.sigs.length;
     el.querySelector('.num').textContent = i+1;
+    { const n=searchHits.filter(h=>h.pageId===p.id).length; el.classList.toggle('hit', n>0); el.querySelector('.hitbadge').textContent='🔍 '+n; }
     const fn = el.querySelector('.fname'); fn.textContent = sources[p.src].name; fn.title = sources[p.src].name;
     queueThumb(p, el.querySelector('canvas'));
   });
@@ -1194,7 +1313,7 @@ function refreshGridLabels(){
 }
 function updateBars(){
   const n = pages.length, s = pages.filter(p=>p.sel).length;
-  $('#empty').hidden = n>0; $('#reorderHint').hidden = n<2; $('#clearBtn').hidden = n===0;
+  $('#empty').hidden = n>0; $('#searchbar').hidden = n===0; $('#reorderHint').hidden = n<2; $('#clearBtn').hidden = n===0;
   $('#saveBtn').disabled = n===0; $('#splitBtn').disabled = n<2; $('#sendBtn').disabled = n===0;
   $('#undoBtn').disabled = hist.length===0;
   $('#selbar').classList.toggle('show', s>0);
@@ -1244,6 +1363,10 @@ $('#selbar').addEventListener('click',e=>{
     case 'del': return deletePages(sel);
     case 'extract': return saveFlow('selected');
     case 'send': return sendFlow('selected');
+    case 'dup': return duplicateSel();
+    case 'blank': return insertBlank();
+    case 'move': return openMove();
+    case 'crop': return openCrop();
   }
   renderGrid();
 });
@@ -1272,7 +1395,8 @@ async function renderPreview(){
   const body=$('#pvBody'), cv=$('#pvCanvas');
   const tmp=document.createElement('canvas');
   const fitW = body.clientWidth-24, fitH = isTouch ? 1e6 : body.clientHeight-24;
-  const r = await renderPageTo(p, tmp, fitW, fitH, 1.5);
+  const hits=hitsFor(p);
+  const r = await renderPageTo(p, tmp, fitW, fitH, 1.5, {hits, hitCur:searchHits[searchCur]});
   if(tok!==pvToken) return;
   cv.width=tmp.width; cv.height=tmp.height; cv.getContext('2d').drawImage(tmp,0,0);
   cv.style.width=r.cssW+'px'; cv.style.height=r.cssH+'px'; body.scrollTop=0;
@@ -1319,15 +1443,18 @@ async function isImagePage(p){
   }catch(e){ console.warn(e); }
   imgPageCache.set(key,res); return res;
 }
-async function rasterJpeg(p){
+const hasRedaction = p => p.sigs.some(s=>s.kind==='red');
+async function rasterJpeg(p, redact=false){
   const pg=await sources[p.src].doc.getPage(p.idx+1);
   const v=pg.getViewport({scale:1, rotation:0});
-  const k=Math.min(150/72, 1700/Math.max(v.width,v.height));
+  const k = redact ? Math.min(200/72, 2400/Math.max(v.width,v.height)) : Math.min(150/72, 1700/Math.max(v.width,v.height));
   const vp=pg.getViewport({scale:k, rotation:0});
-  const c=document.createElement('canvas'); c.width=Math.ceil(vp.width); c.height=Math.ceil(vp.height);
+  let c=document.createElement('canvas'); c.width=Math.ceil(vp.width); c.height=Math.ceil(vp.height);
   const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
   await pg.render({canvasContext:g, canvas:c, viewport:vp}).promise;
-  return await canvasBytes(c,'image/jpeg',0.7);
+  const reg=cropRegion(p); if(reg) c=cropCanvas(c, reg);
+  if(redact){ const cg=c.getContext('2d'); cg.fillStyle='#000'; for(const s of p.sigs){ if(s.kind!=='red') continue; const b=boxAt(s.box, s.r, 0); cg.fillRect(Math.floor(b.nx*c.width), Math.floor(b.ny*c.height), Math.ceil(b.nw*c.width)+1, Math.ceil(b.nh*c.height)+1); } }
+  return await canvasBytes(c,'image/jpeg', redact?0.85:0.7);
 }
 const fmtSize = n => n<1024*1024 ? Math.max(1,Math.round(n/1024))+' KB' : (n/1024/1024).toFixed(1).replace('.', lang==='en'?'.':',')+' MB';
 
@@ -1362,7 +1489,10 @@ async function buildPdf(list, opts={}){
   if(useEx && extras.wm.on && extras.wm.text.trim()){ wmMeta = await wmReady(); wmImg = await out.embedPng(b64ToBytes(wmMeta.url)); }
   const small = opts.small===undefined ? smallPref() : !!opts.small;
   const raster = new Array(list.length).fill(null);
-  if(small){ for(let i=0;i<list.length;i++){ if(await isImagePage(list[i])) raster[i] = await rasterJpeg(list[i]); } }
+  for(let i=0;i<list.length;i++){
+    if(hasRedaction(list[i])) raster[i] = await rasterJpeg(list[i], true);          // redaction: the page becomes a picture, so covered content is really gone
+    else if(small && await isImagePage(list[i])) raster[i] = await rasterJpeg(list[i]);
+  }
   const bySrc = new Map();
   list.forEach((p,i)=>{ if(raster[i]) return; if(!bySrc.has(p.src)) bySrc.set(p.src,[]); bySrc.get(p.src).push(i); });
   const copied = new Array(list.length);
@@ -1377,7 +1507,8 @@ async function buildPdf(list, opts={}){
   for(const [src, idxs] of bySrc){
     const lib = await libFor(sources[src], flatten);
     const cps = await out.copyPages(lib, idxs.map(i=>list[i].idx));
-    idxs.forEach((i,k)=>copied[i]=cps[k]);
+    idxs.forEach((i,k)=>{ copied[i]=cps[k]; const p=list[i];
+      if(cropRegion(p)){ const [x0,y0,x1,y1]=p.view; cps[k].setMediaBox(x0,y0,x1-x0,y1-y0); cps[k].setCropBox(x0,y0,x1-x0,y1-y0); } });
   }
   for(let i=0;i<list.length;i++){
     const p=list[i], cp=copied[i];
@@ -1404,6 +1535,7 @@ async function buildPdf(list, opts={}){
         cp.drawText(txt,{x, y, size, font:helv, color:PDFLib.rgb(0.2,0.2,0.2), rotate:degrees(R)});
       }
       for(const s of p.sigs){
+        if(s.kind==='red') continue; // already burnt into the page image
         const r=s.r, b=s.box, VW = r%180 ? PH : PW, VH = r%180 ? PW : PH;
         const [x,y] = mapPoint(b.nx, b.ny+b.nh, r, PW, PH, vx0, vy0);
         if(s.kind==='hl'){ cp.drawRectangle({x, y, width:b.nw*VW, height:b.nh*VH, rotate:degrees(r), color:PDFLib.rgb(1,0.89,0), opacity:0.45, blendMode:PDFLib.BlendMode.Multiply}); continue; }
@@ -1523,6 +1655,7 @@ function saveFlow(kind){
   $('#smallChk').checked = smallPref();
   setFmt('pdf');
   openModal('#saveModal');
+  showSuggest('#saveSuggest','#saveName', list);
   setTimeout(()=>{ const i=$('#saveName'); i.focus(); i.setSelectionRange(0, i.value.length-4); }, 50);
 }
 $('#saveBtn').addEventListener('click',()=>saveFlow('all'));
@@ -1580,6 +1713,7 @@ async function sendFlow(kind){
   $('#sendShare').classList.toggle('primary', isTouch);
   $('#sendHow').textContent = !isTouch ? (share ? t('sendHowPC') : t('sendHowPCNoShare')) : (share ? t('sendHow') : t('sendNoShare'));
   $('#sendShare').hidden = !share; $('#sendMail').hidden = share || !isTouch;
+  showSuggest('#sendSuggest','#sendName', list);
   openModal('#sendModal');
 }
 const sendName = () => { let n=cleanName($('#sendName').value); if(!/\.pdf$/i.test(n)) n+='.pdf'; return n; };
@@ -1803,21 +1937,15 @@ async function startPlace(p){
   openModal('#placeModal');
   renderPlaceSigs();
   const cv=$('#stageCanvas');
-  const pg=await sources[p.src].doc.getPage(p.idx+1);
-  const v1=pg.getViewport({scale:1,rotation:edR});
   const maxW=Math.min(860, innerWidth-60), maxH=innerHeight*0.6;
-  const cssScale=Math.min(maxW/v1.width, maxH/v1.height);
-  const dpr=Math.min(2,devicePixelRatio||1);
-  const vp=pg.getViewport({scale:cssScale*dpr,rotation:edR});
-  cv.width=Math.ceil(vp.width); cv.height=Math.ceil(vp.height);
-  cv.style.width=(vp.width/dpr)+'px'; cv.style.height=(vp.height/dpr)+'px';
-  await pg.render({canvasContext:cv.getContext('2d'), canvas:cv, viewport:vp}).promise;
+  const r0=await renderPageTo(p, cv, maxW, maxH, 1, {items:false, extras:false});
+  cv.style.width=r0.cssW+'px'; cv.style.height=r0.cssH+'px';
   if(!edSigs.length && sigs.length) addToPage(); else { layoutEd(); syncSlider(); }
 }
 const vdims = r => r%180 ? [edDims.PH, edDims.PW] : [edDims.PW, edDims.PH];
 function clampBox(s){
   const b=s.box; const [VW,VH]=vdims(s.r);
-  if(s.kind==='hl'){ b.nw=Math.min(1,Math.max(0.02,b.nw)); b.nh=Math.min(1,Math.max(0.01,b.nh)); b.nx=Math.min(Math.max(0,b.nx),1-b.nw); b.ny=Math.min(Math.max(0,b.ny),1-b.nh); return; }
+  if(isRect(s)){ b.nw=Math.min(1,Math.max(0.02,b.nw)); b.nh=Math.min(1,Math.max(0.01,b.nh)); b.nx=Math.min(Math.max(0,b.nx),1-b.nw); b.ny=Math.min(Math.max(0,b.ny),1-b.nh); return; }
   b.nh = b.nw*VW*s.ar/VH;
   if(b.nh>1){ b.nh=1; b.nw=VH/(VW*s.ar); }
   b.nx=Math.min(Math.max(0,b.nx),1-b.nw); b.ny=Math.min(Math.max(0,b.ny),1-b.nh);
@@ -1846,6 +1974,11 @@ function addHl(){
 }
 $('#addText').addEventListener('click', addText);
 $('#addHl').addEventListener('click', addHl);
+function addRed(){
+  const s={kind:'red', r:edR, box:{nx:0.1, ny:0.3, nw:0.4, nh:0.04}}; clampBox(s);
+  edSigs.push(s); edSel=edSigs.length-1; layoutEd(); syncSlider(); toast(t('redHint'));
+}
+$('#addRed').addEventListener('click', addRed);
 $('#txtIn').addEventListener('input',()=>{
   const s=edSigs[edSel]; if(!s || s.kind!=='text') return;
   const oldW=textCanvas(s.text).width; s.text=$('#txtIn').value||' '; const newW=textCanvas(s.text).width;
@@ -1861,7 +1994,7 @@ function addToPage(){
   edSigs.push(s); edSel=edSigs.length-1; layoutEd(); syncSlider();
 }
 function syncSlider(){
-  const s=edSigs[edSel]; $('#sigSize').disabled=!s || s.kind==='hl'; if(s && s.kind!=='hl') $('#sigSize').value=Math.round(s.box.nw*100);
+  const s=edSigs[edSel]; $('#sigSize').disabled=!s || isRect(s); if(s && !isRect(s)) $('#sigSize').value=Math.round(s.box.nw*100);
   const isTxt = !!s && s.kind==='text'; $('#txtRow').hidden=!isTxt;
   if(isTxt){ $('#txtIn').value = s.text.trim()===''?'':s.text; $('#txtColor').value=s.color||'black'; }
 }
@@ -1876,9 +2009,9 @@ function placeEl(el, s){
 function layoutEd(){
   const st=$('#stage'); st.querySelectorAll('.sigitem2').forEach(x=>x.remove());
   edSigs.forEach((s,i)=>{
-    const el=document.createElement('div'); el.className='sigitem2'+(i===edSel?' on':'')+(s.kind==='hl'?' hl':'');
-    el.innerHTML=(s.kind==='hl'?'<span class="rs"></span>':'<img alt="">')+'<button class="rm" type="button" aria-label="x">×</button>';
-    if(s.kind!=='hl') el.querySelector('img').src=s.url;
+    const el=document.createElement('div'); el.className='sigitem2'+(i===edSel?' on':'')+(s.kind==='hl'?' hl':'')+(s.kind==='red'?' red':'');
+    el.innerHTML=(isRect(s)?'<span class="rs"></span>':'<img alt="">')+'<button class="rm" type="button" aria-label="x">×</button>';
+    if(!isRect(s)) el.querySelector('img').src=s.url;
     st.appendChild(el); placeEl(el,s);
     const rs=el.querySelector('.rs');
     if(rs){ let r0=null;
@@ -2058,9 +2191,291 @@ $('#formDone').addEventListener('click', async ()=>{
   renderGrid(); toast(t('formDone'));
 });
 
+/* ---------- text extraction (search + smart names) ---------- */
+const textCache = new Map();
+const normTxt = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+async function pageText(p){
+  const s=sources[p.src], key=p.src+':'+(s.ver||0)+':'+p.idx;
+  if(textCache.has(key)) return textCache.get(key);
+  let items=[];
+  try{ const pg=await s.doc.getPage(p.idx+1); const tc=await pg.getTextContent();
+    items=tc.items.filter(i=>i.str && i.str.trim()).map(i=>({str:i.str, n:normTxt(i.str), x:i.transform[4], y:i.transform[5], w:i.width, h:i.height||Math.hypot(i.transform[2],i.transform[3])||10})); }catch(e){ console.warn(e); }
+  const r={items, text:items.map(i=>i.str).join(' ')};
+  textCache.set(key,r); return r;
+}
+
+/* ---------- 1) smart file names ---------- */
+const DOC_TYPES=[[/j[oó]v[aá][ií]r[aá]s|gutschrift|credit\s*note|dobropis/i,'Jovairas'],[/sz[aá]ll[ií]t[oó]\s*lev[eé]l|lieferschein|delivery\s*note|dodac[ií]\s*list/i,'Szallitolevel'],
+  [/[aá]raj[aá]nlat|angebot|quotation|cenov[aá]\s*nab[ií]dka|cenov[aá]\s*ponuka/i,'Ajanlat'],[/megrendel[eé]s|bestellung|purchase\s*order|objedn[aá]vka/i,'Megrendeles'],
+  [/sz[aá]mla|rechnung|invoice|faktura/i,'Szamla']];
+const NUM_RE=/(?:sz[aá]mla\s*(?:sz[aá]ma|sz[aá]m)|bizonylat\s*sz[aá]m(?:a)?|sorsz[aá]m|rechnungs?\s*(?:nummer|nr\.?)|gutschrift\s*nr\.?|invoice\s*(?:no\.?|number|#)|lieferschein\s*nr\.?|sz[aá]ll[ií]t[oó]\s*lev[eé]l\s*sz[aá]ma|aj[aá]nlat\s*sz[aá]m(?:a)?|[čc][ií]slo\s*faktury|[čc][ií]slo\s*dokladu)\s*[:#.]?\s*([A-Z0-9][A-Z0-9\-\/]{3,24})/i;
+const ORG_RE=/([A-ZÁÉÍÓÖŐÚÜŰÄČŘŠŽ][A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüűÄäČčŘřŠšŽž&.\-]{1,30}(?:\s+[A-Za-zÁÉÍÓÖŐÚÜŰáéíóöőúüűÄäČčŘřŠšŽž&.\-]{1,30}){0,3}?)\s+(Kft\.?|Zrt\.?|Nyrt\.?|Bt\.?|GmbH|s\.\s?r\.\s?o\.|a\.\s?s\.|Ltd\.?|AG|Kg|KG)(?![A-Za-z])/g;
+const OWN_CO=['agri cs','agrics'];
+const ascii = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9\-]+/g,'');
+async function smartName(list){
+  const p=list[0]; if(!p) return null;
+  const same=pages.filter(x=>x.src===p.src).slice(0,2); if(!same.includes(p)) same.unshift(p);
+  let txt=''; for(const x of same) txt+=' '+(await pageText(x)).text;
+  if(txt.trim().length<20) return null;
+  const type=(DOC_TYPES.find(([re])=>re.test(txt))||[])[1]||null;
+  const m=txt.match(NUM_RE); const num=m?m[1].replace(/\//g,'-'):null;
+  let partner=null; let mm; ORG_RE.lastIndex=0;
+  while((mm=ORG_RE.exec(txt))){ const full=mm[1].trim(); if(OWN_CO.some(o=>normTxt(full).includes(o))) continue; const w=ascii(full.split(/\s+/)[0]).toUpperCase(); if(w.length>=3){ partner=w; break; } }
+  const parts=[type,num,partner].filter(Boolean);
+  if(parts.length<2) return null;
+  return parts.join('_');
+}
+async function showSuggest(boxSel, inputSel, list){
+  const box=$(boxSel); box.hidden=true;
+  const n=await smartName(list); if(!n) return;
+  const ext=($(inputSel).value.match(/\.[a-z]+$/i)||['.pdf'])[0];
+  box.querySelector('b').textContent=n+ext; box.hidden=false;
+  box.querySelector('button').onclick=()=>{ const e2=($(inputSel).value.match(/\.[a-z]+$/i)||['.pdf'])[0]; $(inputSel).value=n+e2; box.hidden=true; };
+}
+
+/* ---------- 3) search ---------- */
+let searchHits=[], searchCur=-1, searchTimer=null;
+async function runSearch(){
+  const q=normTxt($('#searchIn').value.trim());
+  searchHits=[]; searchCur=-1;
+  if(q.length>=2){
+    for(const p of pages){ const tx=await pageText(p); tx.items.forEach(it=>{ if(it.n.includes(q)) searchHits.push({pageId:p.id, ...it}); }); }
+  }
+  const pagesHit=new Map(); searchHits.forEach(h=>pagesHit.set(h.pageId,(pagesHit.get(h.pageId)||0)+1));
+  for(const [id,el] of cards){ const n=pagesHit.get(id)||0; el.classList.toggle('hit', n>0); el.querySelector('.hitbadge').textContent='🔍 '+n; }
+  $('#searchInfo').textContent = q.length<2 ? '' : searchHits.length ? t('hitsN',{n:searchHits.length, p:pagesHit.size}) : t('noHits');
+  $('#searchPrev').disabled=$('#searchNext').disabled=!searchHits.length;
+  if($('#pv').classList.contains('show')) renderPreview();
+}
+$('#searchIn').addEventListener('input',()=>{ clearTimeout(searchTimer); searchTimer=setTimeout(runSearch, 250); });
+$('#searchIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); gotoHit(e.shiftKey?-1:1); } });
+function gotoHit(d){
+  if(!searchHits.length) return;
+  searchCur=(searchCur+d+searchHits.length)%searchHits.length;
+  const h=searchHits[searchCur], idx=pages.findIndex(p=>p.id===h.pageId); if(idx<0) return;
+  $('#searchInfo').textContent=t('hitOf',{i:searchCur+1,n:searchHits.length});
+  pvIdx=idx; $('#pv').classList.add('show'); renderPreview();
+}
+$('#searchNext').addEventListener('click',()=>gotoHit(1));
+$('#searchPrev').addEventListener('click',()=>gotoHit(-1));
+const hitsFor = p => searchHits.filter(h=>h.pageId===p.id);
+
+/* ---------- 4) page operations ---------- */
+const blankSrc = new Map();
+async function blankSource(w,h){
+  const key=Math.round(w)+'x'+Math.round(h); if(blankSrc.has(key)) return blankSrc.get(key);
+  const d=await PDFDocument.create(); d.addPage([w,h]); const bytes=await d.save();
+  const L=await loadSourceDoc(bytes);
+  const src=sources.push({name:t('blankPage'), bytes, doc:L.doc, lib:L.lib, hasForm:false, libFlat:null, photo:null, ver:0})-1;
+  blankSrc.set(key,src); return src;
+}
+async function insertBlank(){
+  const sel=pages.filter(p=>p.sel); const ref=sel[sel.length-1]||pages[pages.length-1];
+  let w=595.28, h=841.89; if(ref){ const [vw,vh]=visDims(ref); w=vw; h=vh; }
+  const src=await blankSource(w,h);
+  pushHist();
+  const np={id:uid++, src, idx:0, baseRot:0, rot:0, view:[0,0,w,h], full:[0,0,w,h], sel:false, sigs:[]};
+  const at=ref?pages.indexOf(ref)+1:pages.length; pages.splice(at,0,np); renderGrid(); toast(t('blankAdded',{n:at+1}));
+}
+function duplicateSel(){
+  const sel=pages.filter(p=>p.sel); if(!sel.length) return; pushHist();
+  for(const p of sel){ const c={...p, id:uid++, sel:false, view:p.view.slice(), full:(p.full||p.view).slice(), sigs:p.sigs.map(x=>({...x, box:{...x.box}})), sigVer:(p.sigVer||0)};
+    pages.splice(pages.indexOf(p)+1,0,c); }
+  renderGrid(); toast(t('duplicated',{n:sel.length}));
+}
+function openMove(){
+  const sel=pages.filter(p=>p.sel); if(!sel.length) return;
+  $('#moveIn').max=pages.length-sel.length+1; $('#moveIn').value=1;
+  $('#moveHint').textContent=t('moveHint',{n:sel.length, m:pages.length-sel.length+1});
+  openModal('#moveModal'); setTimeout(()=>$('#moveIn').select(),50);
+}
+$('#moveGo').addEventListener('click',()=>{
+  const sel=pages.filter(p=>p.sel), rest=pages.filter(p=>!p.sel);
+  const n=Math.min(rest.length+1, Math.max(1, parseInt($('#moveIn').value,10)||1));
+  pushHist(); pages=[...rest.slice(0,n-1), ...sel, ...rest.slice(n-1)];
+  closeModal('#moveModal'); renderGrid(); toast(t('moved',{n}));
+});
+$('#moveIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#moveGo').click(); });
+// crop margins
+let cropPage=null, cropRect=null, cropR=0;
+async function openCrop(){
+  const sel=pages.filter(p=>p.sel); if(!sel.length) return;
+  cropPage=sel[0]; cropR=totalRot(cropPage);
+  const full=cropPage.full||cropPage.view;
+  const show={...cropPage, view:full.slice(), full:full.slice(), sigs:[]};   // show the whole page while cropping
+  $('#cropAllRow').hidden = sel.length<2; $('#cropAllLbl').textContent=t('cropAll',{n:sel.length}); $('#cropAll').checked=true;
+  openModal('#cropModal');
+  const cv=$('#cropCanvas'); const maxW=Math.min(860, innerWidth-60), maxH=innerHeight*0.6;
+  const r=await renderPageTo(show, cv, maxW, maxH, 1, {items:false, extras:false});
+  cv.style.width=r.cssW+'px'; cv.style.height=r.cssH+'px';
+  const reg0=cropRegion(cropPage)||{nx:0,ny:0,nw:1,nh:1}; cropRect=boxAt(reg0,0,cropR); layoutCrop();
+}
+function layoutCrop(){
+  const cv=$('#cropCanvas'), W=cv.clientWidth, H=cv.clientHeight, b=cropRect;
+  Object.assign($('#cropRect').style,{left:b.nx*W+'px', top:b.ny*H+'px', width:b.nw*W+'px', height:b.nh*H+'px'});
+}
+(function cropDrag(){
+  let st=null;
+  $('#cropRect').addEventListener('pointerdown',e=>{
+    e.preventDefault(); const c=e.target.closest('.ch'); $('#cropRect').setPointerCapture(e.pointerId);
+    st={x:e.clientX,y:e.clientY,b:{...cropRect},c:c?c.dataset.c:'move'};
+  });
+  $('#cropRect').addEventListener('pointermove',e=>{
+    if(!st) return; const cv=$('#cropCanvas'), dx=(e.clientX-st.x)/cv.clientWidth, dy=(e.clientY-st.y)/cv.clientHeight, b={...st.b}, MIN=0.05;
+    if(st.c==='move'){ b.nx=Math.min(Math.max(0,b.nx+dx),1-b.nw); b.ny=Math.min(Math.max(0,b.ny+dy),1-b.nh); }
+    else {
+      let x0=b.nx, y0=b.ny, x1=b.nx+b.nw, y1=b.ny+b.nh;
+      if(st.c.includes('l')) x0=Math.min(Math.max(0,x0+dx), x1-MIN); if(st.c.includes('r')) x1=Math.max(Math.min(1,x1+dx), x0+MIN);
+      if(st.c.includes('t')) y0=Math.min(Math.max(0,y0+dy), y1-MIN); if(st.c.includes('b')) y1=Math.max(Math.min(1,y1+dy), y0+MIN);
+      b.nx=x0; b.ny=y0; b.nw=x1-x0; b.nh=y1-y0;
+    }
+    cropRect=b; layoutCrop();
+  });
+  ['pointerup','pointercancel'].forEach(ev=>$('#cropRect').addEventListener(ev,()=>st=null));
+})();
+$('#cropFull').addEventListener('click',()=>{ cropRect={nx:0,ny:0,nw:1,nh:1}; layoutCrop(); });
+$('#cropAuto').addEventListener('click',()=>{
+  const cv=$('#cropCanvas'), S=Math.min(1, 600/Math.max(cv.width,cv.height)), w=Math.max(8,Math.round(cv.width*S)), h=Math.max(8,Math.round(cv.height*S));
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(cv,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data, ink=(x,y)=>{ const i=(y*w+x)*4, r=d[i],gg=d[i+1],b=d[i+2]; return (r*0.3+gg*0.59+b*0.11)<200 || Math.max(r,gg,b)-Math.min(r,gg,b)>50; };
+  const rowInk=y=>{ let n=0; for(let x=0;x<w;x++) if(ink(x,y)) n++; return n/w; }, colInk=x=>{ let n=0; for(let y=0;y<h;y++) if(ink(x,y)) n++; return n/h; };
+  // skip scanner borders (rows/columns that are almost fully dark)
+  let top=0,bot=h-1,lef=0,rig=w-1;
+  while(top<h/3 && rowInk(top)>0.8) top++; while(bot>h*2/3 && rowInk(bot)>0.8) bot--;
+  while(lef<w/3 && colInk(lef)>0.8) lef++; while(rig>w*2/3 && colInk(rig)>0.8) rig--;
+  let x0=rig,y0=bot,x1=lef,y1=top;
+  for(let y=top;y<=bot;y++) for(let x=lef;x<=rig;x++) if(ink(x,y)){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  if(x1<=x0||y1<=y0){ toast(t('cropNothing')); return; }
+  const px=0.02*w, py=0.02*h;
+  x0=Math.max(lef,x0-px); y0=Math.max(top,y0-py); x1=Math.min(rig+1,x1+px); y1=Math.min(bot+1,y1+py);
+  cropRect={nx:x0/w, ny:y0/h, nw:(x1-x0)/w, nh:(y1-y0)/h}; layoutCrop();
+});
+function applyCropTo(p, reg0){
+  const f=p.full||p.view, FW=f[2]-f[0], FH=f[3]-f[1], old=p.view;
+  const nv=(reg0.nx<=0.001&&reg0.ny<=0.001&&reg0.nw>=0.999&&reg0.nh>=0.999) ? f.slice() : [f[0]+reg0.nx*FW, f[3]-(reg0.ny+reg0.nh)*FH, f[0]+(reg0.nx+reg0.nw)*FW, f[3]-reg0.ny*FH];
+  // keep signatures/notes at the same place on the paper
+  const OW=old[2]-old[0], OH=old[3]-old[1], NW=nv[2]-nv[0], NH=nv[3]-nv[1];
+  p.sigs=p.sigs.map(s=>{ const b0=boxAt(s.box,s.r,0), X=old[0]+b0.nx*OW, Yt=old[3]-b0.ny*OH;
+    const nb={nx:(X-nv[0])/NW, ny:(nv[3]-Yt)/NH, nw:b0.nw*OW/NW, nh:b0.nh*OH/NH}; return {...s, box:boxAt(nb,0,s.r)}; });
+  p.view=nv; p.full=f.slice(); p.sigVer=(p.sigVer||0)+1;
+}
+$('#cropGo').addEventListener('click',()=>{
+  const reg0=boxAt(cropRect,cropR,0); pushHist();
+  const targets=$('#cropAll').checked ? pages.filter(p=>p.sel) : [cropPage];
+  // a crop drawn on a page with other rotation is applied in that page's own frame
+  targets.forEach(p=>applyCropTo(p, p===cropPage ? reg0 : boxAt(cropRect, totalRot(p), 0)));
+  closeModal('#cropModal'); renderGrid(); toast(t('cropped',{n:targets.length}));
+});
+
+/* ---------- 5) batch: many files one by one ---------- */
+let batchFiles=[];
+function renderBatchList(st={}){
+  $('#batchList').innerHTML=batchFiles.map((f,i)=>`<div class="bitem"><span class="nm">${escH(f.name)}</span><span class="st">${st[i]||fmtSize(f.size)}</span></div>`).join('');
+  $('#batchGo').disabled=!batchFiles.length;
+}
+const escH = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('#batchBtn').addEventListener('click',()=>{
+  batchFiles=[]; renderBatchList(); $('#bSmall').checked=smallPref(); $('#bExtras').checked=false;
+  $('#bExtras').nextElementSibling.textContent=t('bExtras')+(extrasActive()?'':' – '+t('bExtrasOff')); $('#bExtras').disabled=!extrasActive();
+  $('#bSepRow').hidden=!(canPickDir && dirHandle); $('#bSep').checked=false;
+  openModal('#batchModal');
+});
+$('#batchIn').addEventListener('change',e=>{ batchFiles=batchFiles.concat([...e.target.files]); e.target.value=''; renderBatchList(); });
+$('#batchGo').addEventListener('click', async ()=>{
+  const useDir = canPickDir && dirHandle ? await ensureDirPerm() : false;
+  const st={}, outs=[], used=new Set(); $('#batchGo').disabled=true;
+  for(let i=0;i<batchFiles.length;i++){
+    const f=batchFiles[i]; st[i]='…'; renderBatchList(st);
+    try{
+      const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+      let bytes = isPdf ? new Uint8Array(await f.arrayBuffer()) : await scanToPdf({...(await loadPhoto(f)), corners:[[0,0],[1,0],[1,1],[0,1]], look:'photo', rot:0});
+      const L=await loadSourceDoc(bytes);
+      const src=sources.push({name:f.name, bytes, doc:L.doc, lib:L.lib, hasForm:L.hasForm, libFlat:null, photo:null, ver:0, temp:true})-1;
+      const list=[]; for(let k=0;k<L.doc.numPages;k++){ const pg=await L.doc.getPage(k+1); list.push({id:-(uid++), src, idx:k, baseRot:pg.rotate||0, rot:0, view:pg.view.slice(), full:pg.view.slice(), sel:false, sigs:[]}); }
+      const out=await buildPdf(list,{small:$('#bSmall').checked, extras:$('#bExtras').checked?undefined:false});
+      let base=baseOf(f.name);
+      if($('#bSmart').checked){ const sp=pages; pages=list; const sn=await smartName(list); pages=sp; if(sn) base=sn; }
+      let nm=base, k=2; while(used.has(nm.toLowerCase())) nm=base+'_'+(k++); used.add(nm.toLowerCase());
+      outs.push({name:nm+'.pdf', bytes:out});
+      st[i]='✓ '+nm+'.pdf  ('+fmtSize(out.length)+')';
+      try{ L.doc.destroy(); }catch(e){} sources[src].bytes=null; sources[src].lib=null;
+    }catch(e){ console.warn(e); st[i]='⚠ '+t('readErr',{f:''}).replace(/[„“"”]/g,'').trim(); }
+    renderBatchList(st);
+  }
+  $('#batchGo').disabled=false;
+  if(!outs.length) return;
+  const files=outs.map(o=>({name:o.name, blob:new Blob([o.bytes],{type:'application/pdf'})}));
+  closeModal('#batchModal');
+  if(useDir && $('#bSep').checked) return deliver(files, true);
+  if(isTouch && navigator.canShare && navigator.canShare({files:files.map(f=>new File([f.blob],f.name,{type:'application/pdf'}))})) return deliver(files, false);
+  if(files.length===1) return deliver(files, useDir);
+  const z={}; outs.forEach(o=>z[o.name]=[o.bytes,{level:0}]);
+  deliver([{name:'PDF_'+t('sfxBatch')+'_'+today()+'.zip', blob:new Blob([fflate.zipSync(z)],{type:'application/zip'})}], useDir);
+});
+
+/* ---------- 7) help + what's new ---------- */
+const APP_VERSION='2.5.0';
+const HELP={
+hu:{title:'Súgó – PDF Eszköz', body:[
+ ['Fájlok','PDF-eket és képeket a „Fájlok hozzáadása” gombbal vagy behúzással adhatsz hozzá. Telefonon a „Fotó” gombbal szkennelhetsz; a sarkokat az app megkeresi, a „Következő oldal” gombbal sorban fotózhatsz.'],
+ ['Oldalak','Koppints egy oldalra a kijelöléshez (PC-n Shift+kattintás: tartomány). Húzással rendezhetsz (telefonon nyomva tartás után). A kijelölési sávban: forgatás, törlés, duplikálás, üres oldal, áthelyezés szám szerint, margók levágása. ⤢ = nagy előnézet. ↶ Visszavonás (Ctrl+Z).'],
+ ['Szerkesztés (✍)','Aláírás, dátumbélyegző, szöveg, kiemelés és kitakarás (■). A kitakarás mentéskor ténylegesen törli a takart tartalmat (az oldal képpé alakul).'],
+ ['Oldalszám, vízjel','# gomb: oldalszámok, vízjel és sablonok (Ajánlat, Bizalmas, Másolat).'],
+ ['Keresés','🔍 mező: ékezet nélkül is keres a PDF-ek szövegében, kiemeli a találatokat; Enter / ▲▼ lépked. Szkennelt (kép) oldalakon nincs kereshető szöveg.'],
+ ['Mentés, küldés','Mentés: PDF vagy JPG, „Kisebb fájl” opció, javasolt fájlnév a tartalomból. Küldés: telefonon megosztás (Outlook, Teams, WhatsApp), PC-n Outlook (klasszikus) levéltervezet. Szétválasztás: oldalanként, tartományok vagy N oldalanként, ZIP-ben.'],
+ ['Több fájl egyenként','⧉ gomb: sok fájl egyenként, azonos beállításokkal (kisebb fájl, oldalszám/vízjel, okos név).'],
+ ['Adatvédelem','Minden a saját eszközödön történik, semmi nem kerül feltöltésre. Telepíthető, internet nélkül is működik.']]},
+en:{title:'Help – PDF Tool', body:[
+ ['Files','Add PDFs and images with “Add files” or by dropping them. On phones, “Take photo” scans documents; corners are found automatically and “Next page” keeps scanning.'],
+ ['Pages','Tap a page to select it (PC: Shift+click for a range). Drag to reorder (phones: press and hold first). The selection bar has rotate, delete, duplicate, blank page, move to position and crop margins. ⤢ = large preview. ↶ Undo (Ctrl+Z).'],
+ ['Edit (✍)','Signature, date stamp, text, highlight and redaction (■). Redaction really removes the covered content when saving (the page becomes an image).'],
+ ['Page numbers, watermark','# button: page numbers, watermark and templates (Quotation, Confidential, Copy).'],
+ ['Search','🔍 field: searches the PDFs’ text (accents optional), highlights hits; Enter / ▲▼ to step. Scanned (image) pages have no searchable text.'],
+ ['Save, send','Save as PDF or JPG, “Smaller file” option, suggested file name from the content. Send: share menu on phones (Outlook, Teams, WhatsApp), Outlook (classic) draft on PC. Split: per page, ranges or every N pages, as ZIP.'],
+ ['Many files one by one','⧉ button: process many files separately with the same settings (smaller file, page numbers/watermark, smart name).'],
+ ['Privacy','Everything happens on your device; nothing is uploaded. Installable and works offline.']]},
+cs:{title:'Nápověda – PDF nástroj', body:[
+ ['Soubory','PDF a obrázky přidáte tlačítkem „Přidat soubory“ nebo přetažením. Na telefonu tlačítko „Vyfotit“ skenuje dokumenty; rohy se najdou automaticky a „Další strana“ pokračuje ve skenování.'],
+ ['Stránky','Klepnutím stránku vyberete (PC: Shift+klik = rozsah). Pořadí změníte přetažením (na telefonu nejprve podržte). Lišta výběru: otočení, smazání, duplikace, prázdná stránka, přesun na pozici, oříznutí okrajů. ⤢ = velký náhled. ↶ Zpět (Ctrl+Z).'],
+ ['Úpravy (✍)','Podpis, datumové razítko, text, zvýraznění a začernění (■). Začernění při uložení skutečně odstraní zakrytý obsah (stránka se převede na obrázek).'],
+ ['Čísla stran, vodoznak','Tlačítko #: čísla stran, vodoznak a šablony (Nabídka, Důvěrné, Kopie).'],
+ ['Hledání','Pole 🔍: hledá v textu PDF (i bez diakritiky), zvýrazní výsledky; Enter / ▲▼ přechází mezi nimi. Skenované stránky (obrázky) nemají prohledávatelný text.'],
+ ['Uložení, odeslání','Uložení jako PDF nebo JPG, volba „Menší soubor“, navržený název podle obsahu. Odeslání: na telefonu sdílení (Outlook, Teams, WhatsApp), na PC koncept pro Outlook (klasický). Rozdělení: po stránkách, rozsazích nebo po N stranách, v ZIP.'],
+ ['Více souborů jednotlivě','Tlačítko ⧉: zpracuje mnoho souborů zvlášť se stejným nastavením (menší soubor, čísla stran/vodoznak, chytrý název).'],
+ ['Soukromí','Vše probíhá ve vašem zařízení, nic se nenahrává. Lze nainstalovat a funguje i offline.']]},
+sk:{title:'Pomocník – PDF nástroj', body:[
+ ['Súbory','PDF a obrázky pridáte tlačidlom „Pridať súbory“ alebo presunutím. Na telefóne tlačidlo „Odfotiť“ skenuje dokumenty; rohy sa nájdu automaticky a „Ďalšia strana“ pokračuje v skenovaní.'],
+ ['Strany','Ťuknutím stranu vyberiete (PC: Shift+klik = rozsah). Poradie zmeníte presunutím (na telefóne najprv podržte). Lišta výberu: otočenie, odstránenie, duplikovanie, prázdna strana, presun na pozíciu, orezanie okrajov. ⤢ = veľký náhľad. ↶ Späť (Ctrl+Z).'],
+ ['Úpravy (✍)','Podpis, dátumová pečiatka, text, zvýraznenie a začiernenie (■). Začiernenie pri uložení naozaj odstráni zakrytý obsah (strana sa prevedie na obrázok).'],
+ ['Čísla strán, vodoznak','Tlačidlo #: čísla strán, vodoznak a šablóny (Ponuka, Dôverné, Kópia).'],
+ ['Hľadanie','Pole 🔍: hľadá v texte PDF (aj bez diakritiky), zvýrazní výsledky; Enter / ▲▼ prechádza medzi nimi. Skenované strany (obrázky) nemajú prehľadávateľný text.'],
+ ['Uloženie, odoslanie','Uloženie ako PDF alebo JPG, voľba „Menší súbor“, navrhnutý názov podľa obsahu. Odoslanie: na telefóne zdieľanie (Outlook, Teams, WhatsApp), na PC koncept pre Outlook (klasický). Rozdelenie: po stranách, rozsahoch alebo po N stranách, v ZIP.'],
+ ['Viac súborov jednotlivo','Tlačidlo ⧉: spracuje veľa súborov samostatne s rovnakým nastavením (menší súbor, čísla strán/vodoznak, chytrý názov).'],
+ ['Súkromie','Všetko prebieha vo vašom zariadení, nič sa nenahráva. Dá sa nainštalovať a funguje aj offline.']]}
+};
+const WHATSNEW={
+hu:['Javasolt fájlnév a tartalomból (pl. Jovairas_7033003259_AGROTEC.pdf)','Kitakarás (■) – a takart tartalom ténylegesen törlődik','Keresés a PDF-ek szövegében (🔍)','Üres oldal, duplikálás, áthelyezés szám szerint, margók levágása','Több fájl egyenként (⧉)','Súgó (❓)'],
+en:['Suggested file name from the content (e.g. Jovairas_7033003259_AGROTEC.pdf)','Redaction (■) – covered content is really removed','Search in the PDFs’ text (🔍)','Blank page, duplicate, move to position, crop margins','Many files one by one (⧉)','Help (❓)'],
+cs:['Navržený název souboru podle obsahu','Začernění (■) – zakrytý obsah se skutečně odstraní','Hledání v textu PDF (🔍)','Prázdná stránka, duplikace, přesun na pozici, oříznutí okrajů','Více souborů jednotlivě (⧉)','Nápověda (❓)'],
+sk:['Navrhnutý názov súboru podľa obsahu','Začiernenie (■) – zakrytý obsah sa naozaj odstráni','Hľadanie v texte PDF (🔍)','Prázdna strana, duplikovanie, presun na pozíciu, orezanie okrajov','Viac súborov jednotlivo (⧉)','Pomocník (❓)']
+};
+function showHelp(){
+  const h=HELP[lang]||HELP.en; $('#helpTitle').textContent=h.title;
+  $('#helpBody').innerHTML='<div class="help">'+h.body.map(([a,b])=>`<h3>${escH(a)}</h3><p style="margin:0">${escH(b)}</p>`).join('')+`<p class="hint" style="margin-top:16px">v${APP_VERSION}</p></div>`;
+  openModal('#helpModal');
+}
+function showWhatsNew(){
+  $('#helpTitle').textContent=t('whatsNew',{v:APP_VERSION});
+  $('#helpBody').innerHTML='<div class="help"><ul>'+(WHATSNEW[lang]||WHATSNEW.en).map(x=>`<li>${escH(x)}</li>`).join('')+'</ul></div>';
+  openModal('#helpModal');
+}
+$('#helpBtn').addEventListener('click', showHelp);
+
 /* ---------- init ---------- */
 $('#lang').addEventListener('change',e=>{ lang=e.target.value; store.set('pdfe_lang',lang); applyLang(); });
 loadSigs(); applyLang(); renderGrid();
+{ const pv=store.get('pdfe_ver'); if(pv && pv!==APP_VERSION) setTimeout(showWhatsNew, 600); store.set('pdfe_ver', APP_VERSION); }
+$('#searchIn').placeholder=t('searchPh');
 // files shared to the installed app from other apps (Android share menu) - stored by the service worker
 (async ()=>{
   if(!/[?&]shared=1/.test(location.search)) return;
@@ -2076,7 +2491,7 @@ if(location.protocol.startsWith('http') && 'serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 // test hook (harmless): lets automated tests inspect state
-window.__pdfe = { get pages(){return pages;}, buildPdf, isImagePage, sources, addSig, get sigs(){return sigs;} };
+window.__pdfe = { get pages(){return pages;}, buildPdf, isImagePage, smartName, pageText, sources, addSig, get sigs(){return sigs;} };
 })();
 </script>
 </body>

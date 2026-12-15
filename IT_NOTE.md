@@ -35,6 +35,9 @@ Text boxes and filled-in form values are drawn onto the page as images rendered 
 ## Outlook Classic (v2.4.1)
 On PCs, Send can create a standard email draft file (.eml with the `X-Unsent: 1` header) containing the PDF. The user opens it and Outlook Classic shows a new, unsent message. Nothing is sent automatically; the file never leaves the PC until the user presses Send in Outlook. Requires .eml files to be associated with Outlook (the default when Outlook is installed).
 
+## Search, smart names, redaction (v2.5)
+Text for search and file-name suggestions is read from the PDFs on the device. Redaction rasterises the affected page on the device (200 dpi) with the covered areas painted black, so the covered text/images are not present in the output file. Crop margins set the page's CropBox/MediaBox (non-destructive).
+
 ## Embedded open-source libraries
 | Library | Version | Licence | Purpose |
 |---|---|---|---|

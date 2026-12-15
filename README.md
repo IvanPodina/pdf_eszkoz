@@ -7,7 +7,7 @@ Nyelvek: magyar, English, čeština, slovenčina.
 - Böngészőben: nyisd meg az oldal címét (GitHub Pages), vagy PC-n az `index.html` fájlt dupla kattintással (internet nélkül is működik).
 - Telefonon: nyisd meg a címet, majd *Megosztás → Főképernyőhöz adás* (iPhone) vagy *⋮ → Alkalmazás telepítése* (Android). Ezután internet nélkül is fut.
 
-**Verzió:** 2.4.2 (2026-12-15) – javítás: a faxtömörítésű (CCITT) szkennelt oldalak (pl. beszállítói jóváírások) újra rendesen látszanak. 2.4.1: Outlook (klasszikus) küldés. 2.4: szöveg, kiemelés, űrlapkitöltés, JPG.
+**Verzió:** 2.5.0 (2026-12-15) – újdonságok: javasolt fájlnév a tartalomból, kitakarás, keresés a szövegben, üres oldal / duplikálás / áthelyezés / margók levágása, több fájl egyenként, súgó és újdonságok. 2.4.2: CCITT-szkennek javítása.
 
 IT-nak: lásd [IT_NOTE.md](IT_NOTE.md). Tesztelés: [TESTING.md](TESTING.md).
 
