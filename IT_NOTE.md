@@ -39,11 +39,11 @@ On PCs, Send can create a standard email draft file (.eml with the `X-Unsent: 1`
 | Library | Version | Licence | Purpose |
 |---|---|---|---|
 | pdf-lib | 1.17.1 | MIT | building/editing PDFs |
-| pdf.js (pdfjs-dist, legacy build) | 6.5.438 | Apache-2.0 | page previews |
+| pdf.js (pdfjs-dist, legacy build) | 5.4.394 | Apache-2.0 | page previews |
 | fflate | 0.8.2 | MIT | ZIP for split results |
 | SortableJS | 1.15.6 | MIT | drag-to-reorder |
 
-pdf.js is the current release (6.5.438, legacy build for older phone browsers) and additionally runs with `isEvalSupported: false`. Fillable PDF forms are flattened by default when saving (user can switch this off), so typed-in data is preserved in the output.
+pdf.js 5.4.394 (legacy build for older phone browsers; 6.5 was rolled back because it rendered fax-compressed (CCITT) scans almost blank) and additionally runs with `isEvalSupported: false`. Fillable PDF forms are flattened by default when saving (user can switch this off), so typed-in data is preserved in the output.
 
 ## Hosting options
 - Current: GitHub Pages (public repository; the code contains no company data).
