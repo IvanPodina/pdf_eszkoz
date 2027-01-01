@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Fotó- és GPS-próba</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c1c1c; background: #f4f4f2; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 8px 0; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  section { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 14px; margin-top: 14px; }
+  button, .gomb { font: inherit; font-weight: 600; min-height: 48px; padding: 10px 18px; border-radius: 8px; border: 1px solid #1f5f8b; background: #fff; color: #1f5f8b; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+  button.fo { background: #1f5f8b; color: #fff; }
+  button:disabled { opacity: .5; }
+  :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+  .sor { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  video { width: 100%; max-height: 60vh; background: #000; border-radius: 8px; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #eee; vertical-align: top; overflow-wrap: anywhere; }
+  th { width: 42%; font-weight: 600; }
+  .jo { color: #156b2f; } .rossz { color: #a40000; }
+  figure { margin: 14px 0 0; } figure img { width: 100%; border-radius: 8px; display: block; }
+  figcaption { font-size: 14px; color: #555; margin: 4px 0 6px; }
+  p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fotó- és GPS-próba</h1>
+  <p>A képek és a hely csak ezen a telefonon maradnak, az oldal semmit nem küld el. Frissítéskor a képek eltűnnek.</p>
+
+  <section>
+    <h2>1. Fényképezés</h2>
+    <video id="v" playsinline muted hidden></video>
+    <p id="hely" aria-live="polite">A kamera még nincs elindítva.</p>
+    <p id="hiba" class="rossz" role="alert"></p>
+    <div class="sor">
+      <button class="fo" id="indit" type="button">Kamera indítása</button>
+      <button class="fo" id="kep" type="button" hidden>Kép készítése</button>
+      <button id="allj" type="button" hidden>Kamera leállítása</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Eredmény</h2>
+    <table><tbody id="adat"></tbody></table>
+    <div class="sor"><button id="masol" type="button">Eredmény másolása</button></div>
+    <p id="masolva" class="jo" aria-live="polite"></p>
+  </section>
+
+  <section id="kepek"><h2>3. Képek</h2><p id="nincs">Még nincs kép.</p></section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), v = $("v");
+const A = { "Biztonságos oldal (https)": isSecureContext ? "igen" : "NEM – így nem működik a kamera és a GPS", "Kamera": "–", "Kamera felbontása": "–", "Helyengedély": "–", "Első GPS-jel": "–", "Legjobb pontosság": "–", "Elkészült képek": "0", "Ebből hellyel": "0", "Utolsó kép": "–", "Böngésző": navigator.userAgent };
+function rajz() {
+  $("adat").replaceChildren(...Object.entries(A).map(([k, x]) => { const r = document.createElement("tr"), a = document.createElement("th"), b = document.createElement("td"); a.scope = "row"; a.textContent = k; b.textContent = x; r.append(a, b); return r; }));
+}
+let stream = null, figyel = null, geo = { c: null, ok: "" }, kezd = 0, elso = false, legjobb = Infinity, db = 0, hellyel = 0;
+const k2 = n => String(n).padStart(2, "0"), fok = x => x.toFixed(5).replace(".", ",");
+const ido = d => `${d.getFullYear()}.${k2(d.getMonth() + 1)}.${k2(d.getDate())}. ${k2(d.getHours())}:${k2(d.getMinutes())}:${k2(d.getSeconds())}`;
+
+function helyBe() {
+  if (figyel !== null) return;
+  geo = { c: null, ok: "" }; kezd = performance.now(); elso = false; $("hely").textContent = "Hely keresése…";
+  if (!navigator.geolocation) { geo.ok = "a böngésző nem ad helyet"; $("hely").textContent = "Nincs hely: " + geo.ok; return; }
+  figyel = navigator.geolocation.watchPosition(p => {
+    geo = { c: p.coords, ok: "" }; A["Helyengedély"] = "megadva";
+    if (!elso) { elso = true; A["Első GPS-jel"] = ((performance.now() - kezd) / 1000).toFixed(1).replace(".", ",") + " mp"; }
+    legjobb = Math.min(legjobb, p.coords.accuracy); A["Legjobb pontosság"] = `±${Math.round(legjobb)} m`;
+    $("hely").textContent = `Hely: ${fok(p.coords.latitude)}; ${fok(p.coords.longitude)} (±${Math.round(p.coords.accuracy)} m)`; rajz();
+  }, e => {
+    if (e.code === 1) { geo = { c: null, ok: "a helyhozzáférés nincs engedélyezve" }; A["Helyengedély"] = "MEGTAGADVA"; }
+    else if (!geo.c) geo = { c: null, ok: e.code === 3 ? "nincs GPS-jel" : "a telefon helymeghatározása ki van kapcsolva, vagy nincs jel" };
+    if (!geo.c) $("hely").textContent = "Nincs hely: " + geo.ok; rajz();
+  }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+}
+function leall() {
+  stream?.getTracks().forEach(t => t.stop()); stream = null; v.srcObject = null;
+  if (figyel !== null) navigator.geolocation.clearWatch(figyel); figyel = null;
+  v.hidden = true; $("kep").hidden = $("allj").hidden = true; $("indit").hidden = false; $("hely").textContent = "A kamera leállt.";
+}
+$("indit").addEventListener("click", async () => {
+  $("hiba").textContent = ""; $("indit").disabled = true;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("ez a böngésző vagy oldal nem ad kamerát (https kell)");
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+    v.srcObject = stream; v.hidden = false; await v.play();
+    A["Kamera"] = "működik"; A["Kamera felbontása"] = `${v.videoWidth} × ${v.videoHeight}`;
+    $("kep").hidden = $("allj").hidden = false; $("indit").hidden = true; helyBe();
+  } catch (e) { leall(); A["Kamera"] = "HIBA: " + (e.name || "") + " " + e.message; $("hiba").textContent = e.name === "NotAllowedError" ? "A kamera nincs engedélyezve. A címsor melletti ikonnál engedélyezhető." : "A kamera nem indult el: " + e.message; }
+  finally { $("indit").disabled = false; rajz(); }
+});
+$("allj").addEventListener("click", leall);
+
+function fekete(g, w, h) { // átlagos fényerő, hogy a letakart vagy hibás kamera kiderüljön
+  const d = g.getImageData(0, 0, w, h).data; let s = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 997) { s += d[i] + d[i + 1] + d[i + 2]; n += 3; } return s / n < 8;
+}
+$("kep").addEventListener("click", async () => {
+  const b = $("kep"); b.disabled = true; b.textContent = "Mentés…"; $("hiba").textContent = "";
+  try {
+    const at = ido(new Date()), sc = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement("canvas");
+    c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc); const g = c.getContext("2d"); g.drawImage(v, 0, 0, c.width, c.height);
+    const sotet = fekete(g, c.width, c.height);
+    for (let i = 0; i < 40 && !geo.c && !geo.ok; i++) await new Promise(r => setTimeout(r, 200)); // az első jelre legfeljebb 8 mp
+    const p = geo.c, sorok = [`${at} · ${p ? `${fok(p.latitude)}; ${fok(p.longitude)} (±${Math.round(p.accuracy)} m)` : `hely nélkül (${geo.ok || "nincs GPS-jel"})`}`, "Próbakép"];
+    let fs = Math.max(14, Math.round(Math.min(c.width, c.height) * .032)); const font = () => { g.font = `600 ${fs}px system-ui, sans-serif`; }; font();
+    const m = Math.max(...sorok.map(s => g.measureText(s).width)); if (m > c.width - 20) { fs = Math.floor(fs * (c.width - 20) / m); font(); }
+    const lh = Math.round(fs * 1.35), h = lh * sorok.length + 10; g.fillStyle = "rgba(0,0,0,.62)"; g.fillRect(0, c.height - h, c.width, h); g.fillStyle = "#fff"; g.textBaseline = "top"; sorok.forEach((s, i) => g.fillText(s, 10, c.height - h + 6 + i * lh));
+    const blob = await new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error("a kép nem készült el")), "image/jpeg", .78));
+    db++; if (p) hellyel++; A["Elkészült képek"] = String(db); A["Ebből hellyel"] = String(hellyel);
+    A["Utolsó kép"] = `${c.width} × ${c.height}, ${Math.round(blob.size / 1024)} kB${sotet ? ", TELJESEN SÖTÉT" : ""}`;
+    if (sotet) $("hiba").textContent = "A kép teljesen sötét. Ha nem volt letakarva a kamera, ez hiba.";
+    const u = URL.createObjectURL(blob), f = document.createElement("figure"), im = document.createElement("img"), fc = document.createElement("figcaption"), a = document.createElement("a");
+    im.src = u; im.alt = `${db}. próbakép, ${at}`; fc.textContent = `${db}. kép, ${A["Utolsó kép"]}`; a.href = u; a.download = `probakep_${db}.jpg`; a.className = "gomb"; a.textContent = "Kép mentése"; f.append(im, fc, a);
+    $("nincs").hidden = true; $("nincs").after(f);
+  } catch (e) { $("hiba").textContent = "A kép nem készült el: " + e.message; }
+  finally { b.disabled = false; b.textContent = "Kép készítése"; rajz(); }
+});
+$("masol").addEventListener("click", async () => {
+  const t = Object.entries(A).map(([k, x]) => `${k}: ${x}`).join("\n");
+  try { await navigator.clipboard.writeText(t); $("masolva").textContent = "Kimásolva. A koordináták nincsenek benne."; } catch { $("masolva").textContent = "A másolás nem sikerült, készíts képernyőképet."; }
+});
+rajz();
+</script>
+</body>
+</html>
